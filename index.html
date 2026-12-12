@@ -31,7 +31,9 @@
   th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
   th { background: #f0f2f6; font-weight: 600; font-size: 12px; white-space: nowrap; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  button.btn, label.btn { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  header .dl-tool { margin-left: auto; color: var(--ink); text-decoration: none; }
+  header .dl-tool[hidden] { display: none; }
+  button.btn, label.btn, a.btn { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
   button.btn.primary, label.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.btn:disabled { opacity: .5; cursor: default; }
   input[type="text"], input[type="date"], select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #fff; }
@@ -65,6 +67,7 @@
 <header>
   <h1>Teams 会話ナレッジ化ツール</h1>
   <span class="note">データはこのブラウザの中だけで処理します。外部への送信はしません。</span>
+  <a class="btn dl-tool" id="dl-tool" download="teams-knowledge-tool.html" hidden title="保存したファイルはダブルクリックで開けます。オフラインで動きます">ツールをダウンロード</a>
 </header>
 <nav id="tabs" role="tablist"></nav>
 <main>
@@ -1240,7 +1243,16 @@ function setupBookmarklets() {
 
 // 種別の選択肢
 document.getElementById('paste-type').replaceChildren(...Object.entries(TYPES).map(([k, l]) => h('option', { value: k }, l)));
+// URL で開いたときだけ、配信されている原本（JS 実行前の index.html）を保存できるようにする
+function setupToolDownload() {
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  const a = document.getElementById('dl-tool');
+  a.href = new URL(/\/[^/]+\.html?$/i.test(location.pathname) ? location.pathname : 'index.html', location.href).pathname;
+  a.hidden = false;
+}
+
 setupBookmarklets();
+setupToolDownload();
 recompute();
 </script>
 </body>

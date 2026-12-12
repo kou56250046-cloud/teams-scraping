@@ -19,8 +19,11 @@ Teams Web の会話を抽出し、PM/PL の指示・スケジュール管理の�
 
 ## 使い方
 
+### URL から使う場合
+公開 URL（GitHub Pages）で開くと、右上に **ツールをダウンロード** が出る。押すと `teams-knowledge-tool.html` が保存されるので、以降はそのファイルをダブルクリックで開いて使う（オフラインで動く）。
+
 ### 初回だけ
-1. `index.html` を Chrome で開く
+1. `index.html`（またはダウンロードした `teams-knowledge-tool.html`）を Chrome で開く
 2. 「取り込み」タブの **Teams抽出** リンクをブックマークバーへドラッグする
 
 ### 会話ごとに
