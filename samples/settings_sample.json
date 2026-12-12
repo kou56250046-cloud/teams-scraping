@@ -1,0 +1,17 @@
+{
+  "schema": "teams-settings/1",
+  "aliases": {
+    "佐藤 PM (ゲスト)": "佐藤 PM"
+  },
+  "people": {
+    "佐藤 PM": "PM",
+    "鈴木 PL": "PL",
+    "田中 開発": "other",
+    "高橋 テスト": "other"
+  },
+  "conversations": {
+    "19:chan-dev@thread.tacv2": {
+      "name": "開発チャネル"
+    }
+  }
+}

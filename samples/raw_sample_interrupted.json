@@ -1,0 +1,140 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1540-eeeeee",
+  "meta": {
+    "extractorVersion": "sample",
+    "collapsed": [],
+    "source": "dom",
+    "conversationKey": "19:meeting-review@thread.v2",
+    "conversationName": "レビュー会議",
+    "conversationType": "meeting",
+    "view": "main",
+    "url": "https://teams.microsoft.com/sample/meeting",
+    "extractedAt": "2026-12-12T15:40:00+09:00",
+    "reachedTop": false,
+    "stopReason": "user",
+    "messageCount": 8
+  },
+  "messages": [
+    {
+      "id": "t01",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-03T05:00:00.000Z",
+      "timeText": "12/03 14:00",
+      "text": "レビュー会議を始めます。議事は鈴木さんお願いします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t02",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-12-03T05:05:00.000Z",
+      "timeText": "12/03 14:05",
+      "text": "承知しました",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t03",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": "2026-12-03T05:20:00.000Z",
+      "timeText": "12/03 14:20",
+      "text": "指摘事項は課題表に追加します",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t04",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-03T05:40:00.000Z",
+      "timeText": "12/03 14:40",
+      "text": "指摘の修正は 12/10 締め切りでお願いします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t05",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "高橋 テスト",
+      "timeAttr": "2026-12-03T05:45:00.000Z",
+      "timeText": "12/03 14:45",
+      "text": "再テストの日程を調整します",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t06",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-12-03T05:50:00.000Z",
+      "timeText": "12/03 14:50",
+      "text": "次回のレビューは 12/11 で招集します",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t07",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-03T06:00:00.000Z",
+      "timeText": "12/03 15:00",
+      "text": "以上で終わります",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "t08",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": "2026-12-03T06:01:00.000Z",
+      "timeText": "12/03 15:01",
+      "text": "ありがとうございました",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    }
+  ]
+}

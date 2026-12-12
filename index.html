@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teams 会話ナレッジ化ツール</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --ink: #1d2430; --muted: #5d6778; --line: #d9dee6;
+    --accent: #2f5bd3; --gap: #c0392b; --quality: #b7791f; --info: #5d6778;
+    --c-instruct: #2f5bd3; --c-deadline: #c0392b; --c-progress: #1f8a70; --c-risk: #b7791f;
+    --c-decision: #7b3fb5; --c-meeting: #2b8fb8; --c-unclassified: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 "Segoe UI", "Hiragino Sans", "Meiryo", sans-serif; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .note { color: var(--muted); font-size: 12px; }
+  nav { display: flex; gap: 4px; padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  main { padding: 16px 20px 60px; max-width: 1280px; }
+  section.tab { display: none; }
+  section.tab.active { display: block; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .card h3 { font-size: 14px; margin: 14px 0 6px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f2f6; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  button.btn, label.btn { display: inline-block; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.btn.primary, label.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:disabled { opacity: .5; cursor: default; }
+  input[type="text"], input[type="date"], select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #fff; }
+  textarea { width: 100%; min-height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .banner { border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; border: 1px solid; }
+  .banner.gap { background: #fdf0ee; border-color: #e9b4ad; color: #7d2318; }
+  .banner.ok { background: #eef7f2; border-color: #b4dcc6; color: #1c5a3d; }
+  .banner.notice { background: #fff8e6; border-color: #ecd394; color: #6b4e0b; }
+  .lv { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 10px; color: #fff; }
+  .lv.gap { background: var(--gap); } .lv.quality { background: var(--quality); } .lv.info { background: var(--info); }
+  .badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 10px; color: #fff; margin-right: 4px; }
+  .msg { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .msg.reply { margin-left: 28px; border-left: 3px solid var(--line); padding-left: 10px; }
+  .msg .meta { font-size: 12px; color: var(--muted); }
+  .msg .meta b { color: var(--ink); }
+  .msg .text { white-space: pre-wrap; word-break: break-word; }
+  .role { font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); margin-left: 4px; }
+  .role.PM { border-color: var(--accent); color: var(--accent); } .role.PL { border-color: #1f8a70; color: #1f8a70; }
+  mark { background: #fff1a8; padding: 0 1px; }
+  .unknown-box { margin-top: 16px; border: 1px dashed var(--quality); border-radius: 8px; padding: 8px 12px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; margin: 6px 0; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 4px; background: var(--c); border-radius: 2px; vertical-align: -1px; }
+  .chart-wrap { overflow-x: auto; }
+  .bm { display: inline-block; padding: 6px 12px; border: 1px dashed var(--accent); border-radius: 6px; color: var(--accent); text-decoration: none; font-weight: 600; }
+  ol.steps li { margin: 4px 0; }
+  code { background: #f0f2f6; padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Teams 会話ナレッジ化ツール</h1>
+  <span class="note">データはこのブラウザの中だけで処理します。外部への送信はしません。</span>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+  <div id="global-banner"></div>
+
+  <section class="tab" id="tab-import">
+    <div class="card">
+      <h2>1. 抽出ツールの準備（初回だけ）</h2>
+      <p class="small muted">下のリンクをブックマークバーへドラッグして登録し、Teams Web（Chrome）で会話を開いた状態でクリックします。ブックマークレットが使えない場合は「コードをコピー」して DevTools のコンソールに貼り付けます。</p>
+      <div class="row">
+        <a class="bm" id="bm-extractor" href="#">Teams抽出</a>
+        <button class="btn" id="copy-extractor">抽出のコードをコピー</button>
+        <span class="muted small" id="bm-extractor-note"></span>
+      </div>
+      <div class="row">
+        <a class="bm" id="bm-probe" href="#">Teams構造調査</a>
+        <button class="btn" id="copy-probe">構造調査のコードをコピー</button>
+        <span class="muted small">（開発用：文字を伏せて DOM の構造だけを出します）</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 抽出したファイル（raw）を読み込む</h2>
+      <div class="row">
+        <label class="btn primary">raw_*.json を選ぶ（複数可）<input type="file" id="raw-input" accept=".json,application/json" multiple hidden></label>
+        <button class="btn" id="clear-all">読み込みをすべて消す</button>
+      </div>
+      <div id="load-messages"></div>
+      <div id="raw-table"></div>
+      <div id="warning-summary"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. 貼り付けで取り込む（ブックマークレットが使えないとき）</h2>
+      <p class="small muted">Teams で会話を範囲選択してコピーし、貼り付けます。取り込むと、その場で raw ファイルが保存されます（範囲は「不明」として扱います）。</p>
+      <div class="row">
+        <label>会話名 <input type="text" id="paste-name" size="24"></label>
+        <label>種別 <select id="paste-type"></select></label>
+        <label>既存の会話に対応させる <select id="paste-key"></select></label>
+      </div>
+      <textarea id="paste-text" placeholder="ここに貼り付け"></textarea>
+      <div class="row"><button class="btn primary" id="paste-import">raw として取り込む</button></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-settings">
+    <div class="card">
+      <h2>設定ファイル</h2>
+      <div class="row">
+        <label class="btn">settings.json を読み込む<input type="file" id="settings-input" accept=".json,application/json" hidden></label>
+        <button class="btn" id="settings-save">settings.json を保存</button>
+        <span class="small muted" id="settings-hash"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>人（別名と役割）</h2>
+      <p class="small muted">同じ人が別の表示名で出ている場合は「正規の名前」をそろえます。役割は正規の名前ごとに付きます。</p>
+      <div id="people-table"></div>
+    </div>
+    <div class="card">
+      <h2>会話（名前と種別の上書き）</h2>
+      <div id="conv-table"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-list">
+    <div class="card">
+      <div class="row" id="filters"></div>
+      <div class="small muted" id="list-count"></div>
+    </div>
+    <div class="card" id="list-body"></div>
+  </section>
+
+  <section class="tab" id="tab-trend">
+    <div class="card">
+      <h2>PM/PL の発言：週ごとの件数（分類別）</h2>
+      <p class="small muted">1つの発言が複数の分類に入るため、積み上げの合計は発言の数より多くなることがあります。週は月曜始まりです。</p>
+      <div class="legend" id="trend-legend"></div>
+      <div class="chart-wrap" id="trend-bars"></div>
+      <div class="small muted" id="trend-excluded"></div>
+    </div>
+    <div class="card">
+      <h2>PM/PL の発言：曜日 × 時間帯（1時間刻み）</h2>
+      <div class="chart-wrap" id="trend-heat"></div>
+      <div class="small muted" id="heat-excluded"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-deadline">
+    <div class="card">
+      <h2>期限の言及</h2>
+      <div class="row"><label><input type="checkbox" id="deadline-pmpl" checked> PM/PL の発言だけ</label></div>
+      <div id="deadline-table"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-export">
+    <div class="card">
+      <h2>保存（層ごとに別ファイル）</h2>
+      <table id="export-table"></table>
+      <p class="small muted">Claude に渡すときは <b>report.md と normalized.json（全件）を一緒に</b>渡してください。分類はキーワードによる粗い判定です。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+// ===== 定数 =====
+const RULES_VERSION = 'rules-1';
+// 「N件の返信」の N の意味。'hidden' = 隠れている件数（期待値 = N + 見えていた返信数）、'total' = 返信の総数。T2 の確認で決める
+const COLLAPSED_MEANS = 'hidden';
+const TYPES = { channel: 'チャネル', group: 'グループ', '1on1': '1対1', meeting: '会議', unknown: '不明' };
+const ROLES = { PM: 'PM', PL: 'PL', other: 'その他' };
+const LEVEL_NAME = { gap: '欠け', quality: '品質', info: '情報' };
+const WARN_LEVEL = {
+  incomplete_conversation: 'gap', collapsed_replies: 'gap', orphan_reply: 'gap',
+  date_unparsed: 'quality', paste_line_unparsed: 'quality', mixed_sources: 'quality',
+  orphan_reply_partial: 'info', date_relative: 'info', duplicate_id: 'info',
+};
+const LEVEL_ORDER = { gap: 0, quality: 1, info: 2 };
+
+// 分類ルール（rules-1）。変えたら RULES_VERSION を上げる
+const RULES = [
+  { key: 'instruct', name: '指示・依頼', re: /お願いします|お願いいたします|お願い(?=[。！!\s]|$)|対応して|やっておいて|確認してください|してください|担当(?:は|を|で)|任せ|進めてください|まとめてください|作ってください/g },
+  { key: 'deadline', name: '期限設定', re: /までに|まで(?=[、。\s]|$)|期限|締め?切り|締切|〆|納期|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日|(?:今週|来週|再来週)(?:中|末|の?[月火水木金土日]曜)|明日中|本日中|今日中/g },
+  { key: 'progress', name: '進捗確認', re: /進捗|状況(?:どう|は|いかが)|どうなって|どうですか|終わりましたか|いかがでしょう|準備状況|進んで(?:い|ま)/g },
+  { key: 'risk', name: 'リスク・課題対応', re: /遅れ|遅延|課題|リスク|懸念|ブロッカー|問題(?!なし|ない|ありません)|逼迫|エスカレーション|障害|不具合/g },
+  { key: 'decision', name: '判断・決定', re: /で行きます|でいきます|で進めます|決定|承認|方針|確定|決めました|この案で|判断/g },
+  { key: 'meeting', name: '会議調整', re: /MTG|ミーティング|会議|打ち合わせ|打合せ|定例|招集|時間(?:を)?ください|日程|アジェンダ|議題/g },
+];
+const CAT_NAME = Object.fromEntries([...RULES.map((r) => [r.key, r.name]), ['unclassified', '未分類']]);
+const CAT_KEYS = [...RULES.map((r) => r.key), 'unclassified'];
+const catColor = (k) => `var(--c-${k})`;
+
+// ===== 状態（メモリだけ） =====
+const state = {
+  raws: [],            // { name, text, file }（text は読み込んだ文字列そのまま）
+  settings: emptySettings(),
+  normalized: null,
+  analysis: null,
+  tab: 'import',
+};
+function emptySettings() { return { schema: 'teams-settings/1', aliases: {}, people: {}, conversations: {} }; }
+
+// ===== 小道具 =====
+function h(tag, props, ...children) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.setAttribute('style', v);
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+function stamp(d = new Date()) { return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`; }
+const safeName = (s) => String(s || 'conversation').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40);
+
+// FNV-1a 32bit
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+// キーを並べた JSON（ハッシュを決定的にするため）
+function stable(v) {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
+  return JSON.stringify(v === undefined ? null : v);
+}
+
+// project-tools/index.html から移植: CSV（BOM・全セル引用符・CRLF・式として読まれない値）
+function csvSafe(v) {
+  const s = String(v == null ? '' : v);
+  if (/^[=+@\t\r\n]/.test(s)) return "'" + s;
+  if (s.startsWith('-') && !/^-[\d,]*\.?\d+$/.test(s) && s !== '-') return "'" + s;
+  return s;
+}
+function toCsv(rows) {
+  return '\uFEFF' + rows.map((r) => r.map((v) => `"${csvSafe(v).replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n';
+}
+// project-tools/index.html から移植: ダウンロード
+function download(filename, text, type) {
+  const blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+
+// ===== 日付 =====
+// ISO 文字列の「その地域の」日付とオフセット（extractedAt は +09:00 などのオフセット付き）
+function baseOf(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2})T[\d:.]+(Z|[+-]\d{2}:\d{2})?$/.exec(iso || '');
+  if (!m) return null;
+  return { ymd: m[1], offset: m[2] || '' };
+}
+function addDays(ymd, n) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+const dowOf = (ymd) => new Date(`${ymd}T00:00:00Z`).getUTCDay();   // 0=日
+const DOW = '日月火水木金土';
+// 年の無い日付の年（project-tools の yearFor と同じ考え方）: 基準より2か月以上先の月なら前の年
+function yearFor(month, baseYmd) {
+  const ty = +baseYmd.slice(0, 4), tm = +baseYmd.slice(5, 7);
+  return month - tm >= 2 ? ty - 1 : ty;
+}
+function to24(ampm, hh) {
+  let h = +hh;
+  if (ampm === '午後' && h < 12) h += 12;
+  if (ampm === '午前' && h === 12) h = 0;
+  return h;
+}
+const T_RE = '(?:(午前|午後)\\s*)?(\\d{1,2}):(\\d{2})';
+const RE_ABS = new RegExp(`^(?:(\\d{4})[/年-])?(\\d{1,2})[/月-](\\d{1,2})日?\\s*(?:[(（][^)）]*[)）])?\\s*(?:${T_RE})?$`);
+const RE_REL = new RegExp(`^(今日|昨日|一昨日|[月火水木金土日]曜日?)\\s*(?:${T_RE})?$`);
+const RE_TONLY = new RegExp(`^${T_RE}$`);
+
+// 画面の日時の文字列 → { at, precision, relative }。基準は raw の extractedAt
+function parseTimeText(text, extractedAt) {
+  const t = String(text || '').trim();
+  const base = baseOf(extractedAt);
+  if (!t || !base) return { at: null, precision: 'none', relative: false };
+  const mk = (ymd, h, mi) => (h == null ? `${ymd}T00:00:00${base.offset}` : `${ymd}T${pad2(h)}:${pad2(mi)}:00${base.offset}`);
+  let m = RE_ABS.exec(t);
+  if (m) {
+    const mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return { at: null, precision: 'none', relative: false };
+    const y = m[1] ? +m[1] : yearFor(mo, base.ymd);
+    const ymd = `${y}-${pad2(mo)}-${pad2(d)}`;
+    if (m[5] != null) return { at: mk(ymd, to24(m[4], m[5]), +m[6]), precision: 'minute', relative: false };
+    return { at: mk(ymd), precision: 'date', relative: false };
+  }
+  m = RE_REL.exec(t);
+  if (m) {
+    let ymd;
+    if (m[1] === '今日') ymd = base.ymd;
+    else if (m[1] === '昨日') ymd = addDays(base.ymd, -1);
+    else if (m[1] === '一昨日') ymd = addDays(base.ymd, -2);
+    else {
+      const target = DOW.indexOf(m[1][0]);
+      const diff = ((dowOf(base.ymd) - target + 7) % 7) || 7;   // 直前のその曜日（今日は含めない）
+      ymd = addDays(base.ymd, -diff);
+    }
+    if (m[3] != null) return { at: mk(ymd, to24(m[2], m[3]), +m[4]), precision: 'relative', relative: true };
+    return { at: mk(ymd), precision: 'date', relative: true };
+  }
+  m = RE_TONLY.exec(t);
+  if (m) return { at: mk(base.ymd, to24(m[1], m[2]), +m[3]), precision: 'relative', relative: true };
+  return { at: null, precision: 'none', relative: false };
+}
+const timeOf = (at) => (at ? Date.parse(at) : NaN);
+function fmtAt(at) {
+  if (!at) return '日時不明';
+  const d = new Date(at);
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}(${DOW[d.getDay()]}) ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+const localYmd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+// ===== 貼り付けの解析（project-tools/index.html の core/chat.js から移植） =====
+const CHAT_TIME = '(?:(?:午前|午後)\\s*)?\\d{1,2}:\\d{2}';
+const CHAT_FORMATS = ['bracket', 'header', 'three', 'speaker'];
+const RE_BRACKET = new RegExp(`^\\[(?:(\\d{4})/(\\d{1,2})/(\\d{1,2}) )?(${CHAT_TIME})\\] (.{1,30}?)[:：] ?(.*)$`);
+const RE_HEADER = new RegExp(`^(.{1,30}?)[\\s、,]+(?:(\\d{4})/(\\d{1,2})/(\\d{1,2}) )?(${CHAT_TIME})$`);
+const RE_TIME_ONLY = new RegExp(`^(${CHAT_TIME})$`);
+const RE_SPEAKER = /^(.{0,19}?[^\d\s:：])[:：](.+)$/;
+const RE_DATE_LINES = [
+  /^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(?:[(（][^)）]*[)）])?$/,
+  /^(\d{4})\/(\d{1,2})\/(\d{1,2})\s*(?:[(（][^)）]*[)）])?$/,
+  /^()(\d{1,2})月(\d{1,2})日\s*(?:[(（][^)）]*[)）])?$/,
+];
+const DECOR = [
+  /^[(（]?編集済み[)）]?$/, /^返信$/, /^\d+\s*件の返信$/, /^既読(\s*\d+)?$/, /さんがリアクションしました$/,
+  /^[\p{Extended_Pictographic}\u200d\ufe0f]+(\s*\d+)?(\s+[\p{Extended_Pictographic}\u200d\ufe0f]+(\s*\d+)?)*$/u,
+];
+function chatTo24(t) {
+  const m = /^(午前|午後)?\s*(\d{1,2}):(\d{2})$/.exec(t);
+  return m ? `${pad2(to24(m[1], m[2]))}:${m[3]}` : t;
+}
+const looksDateOrNumber = (x) => /^[\d/:\-年月日\s()（）]+$/.test(x);
+function dateLine(line, today) {
+  if (line === '今日') return today;
+  if (line === '昨日') return addDays(today, -1);
+  for (const re of RE_DATE_LINES) {
+    const m = re.exec(line);
+    if (!m) continue;
+    const mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const y = m[1] ? +m[1] : yearFor(mo, today);
+    return `${y}-${pad2(mo)}-${pad2(d)}`;
+  }
+  return null;
+}
+const isDecor = (line) => DECOR.some((re) => re.test(line));
+function startOf(f, lines, i) {
+  const line = lines[i];
+  if (f === 'bracket') {
+    const m = RE_BRACKET.exec(line);
+    return m ? { speaker: m[5].trim(), time: chatTo24(m[4]), date: m[1] ? `${m[1]}-${pad2(m[2])}-${pad2(m[3])}` : '', text: m[6].trim(), skip: 0 } : null;
+  }
+  if (f === 'header') {
+    const m = RE_HEADER.exec(line);
+    if (!m || looksDateOrNumber(m[1]) || RE_TIME_ONLY.test(m[1].trim())) return null;
+    return { speaker: m[1].trim(), time: chatTo24(m[5]), date: m[2] ? `${m[2]}-${pad2(m[3])}-${pad2(m[4])}` : '', text: '', skip: 0 };
+  }
+  if (f === 'three') {
+    const next = lines[i + 1];
+    if (next === undefined || !RE_TIME_ONLY.test(next)) return null;
+    if (line.length > 30 || RE_TIME_ONLY.test(line) || looksDateOrNumber(line)) return null;
+    return { speaker: line, time: chatTo24(next), date: '', text: '', skip: 1 };
+  }
+  if (f === 'speaker') {
+    const m = RE_SPEAKER.exec(line);
+    return m ? { speaker: m[1].trim(), time: '', date: '', text: m[2].trim(), skip: 0 } : null;
+  }
+  return null;
+}
+// 戻り値 { format, lines: [{ at, speaker, text, raw? }] }。at は 'YYYY-MM-DD HH:mm' / 'HH:mm' / 'YYYY-MM-DD' / ''
+// 移植元からの変更: 読めない行は前の発言の本文に連結し、raw: true の印だけを残す（仕様: 捨てずに警告）
+function parseChat(text, today) {
+  const all = String(text || '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim());
+  const lines = all.filter((l) => l && !isDecor(l));
+  let format = 'unknown', best = 0;
+  for (const f of CHAT_FORMATS) {
+    let n = 0;
+    for (let i = 0; i < lines.length; i++) if (!dateLine(lines[i], today) && startOf(f, lines, i)) n++;
+    if (n > best) { best = n; format = f; }
+  }
+  const out = [];
+  let cur = null, date = '';
+  const finish = () => {
+    if (!cur) return;
+    if (cur.text) out.push(cur);
+    else out.push({ at: '', speaker: '', text: cur.speaker, raw: true });
+    cur = null;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const dl = dateLine(l, today);
+    if (dl) { date = dl; continue; }
+    let st = format === 'unknown' ? null : startOf(format, lines, i);
+    if (st && format === 'header' && cur && !cur.text) st = null;
+    if (st) {
+      finish();
+      const d = st.date || date;
+      const at = st.time ? (d ? `${d} ${st.time}` : st.time) : (format === 'speaker' ? '' : d);
+      cur = { at, speaker: st.speaker, text: st.text, unparsedLines: 0 };
+      i += st.skip;
+      continue;
+    }
+    if (cur) { cur.text = cur.text ? `${cur.text}\n${l}` : l; continue; }
+    out.push({ at: '', speaker: '', text: l, raw: true });
+  }
+  finish();
+  return { format, lines: out };
+}
+
+// 貼り付けの raw → RawMessage[] と警告
+function messagesFromPaste(raw) {
+  const base = baseOf(raw.meta.extractedAt);
+  const today = base ? base.ymd : localYmd(new Date());
+  const { lines } = parseChat(raw.pastedText, today);
+  const msgs = [];
+  const warns = [];
+  const seen = new Map();
+  for (const l of lines) {
+    if (l.raw) {
+      // 読めない行: 前の発言の本文に連結して残す。前が無ければ作者不明の発言として残す
+      const prev = msgs[msgs.length - 1];
+      if (prev) prev.text += `\n${l.text}`;
+      else msgs.push(pasteMsg('', '', l.text));
+      warns.push({ code: 'paste_line_unparsed', messageId: (prev || msgs[msgs.length - 1]).id, detail: `読めない行（${l.text.length}文字）を${prev ? '前の発言に連結' : '作者不明の発言として保持'}` });
+      continue;
+    }
+    msgs.push(pasteMsg(l.speaker, l.at, l.text));
+  }
+  function pasteMsg(author, at, text) {
+    let id = 'h-' + fnv1a(`${author}|${at}|${text.slice(0, 40)}`);
+    const n = (seen.get(id) || 0) + 1;
+    seen.set(id, n);
+    if (n > 1) id += `-${n}`;
+    // at: 'YYYY-MM-DD HH:mm' → timeText に、そのまま parseTimeText で読める形へ
+    const timeText = at ? at.replace(/^(\d{4})-(\d{2})-(\d{2})/, '$1/$2/$3') : null;
+    return { id, idSource: 'hash', replyTo: null, author, timeAttr: null, timeText, text, mentions: [], flags: { edited: false, deleted: false, system: false } };
+  }
+  return { msgs, warns };
+}
+
+// ===== 正規化と統合 =====
+function normalize(raws, settings) {
+  const files = [...raws].map((r) => r.file).sort((a, b) => (a.fileId < b.fileId ? -1 : a.fileId > b.fileId ? 1 : 0));
+  const warnings = [];
+  const warn = (code, conversationKey, raw_ref, detail) => warnings.push({ level: WARN_LEVEL[code], code, conversationKey, raw_ref, detail });
+
+  // 会話キーごとにまとめる
+  const convs = new Map();
+  for (const f of files) {
+    const key = f.meta.conversationKey;
+    if (!convs.has(key)) convs.set(key, { key, files: [], merged: new Map() });
+    convs.get(key).files.push(f);
+  }
+
+  const records = [];
+  const sources = [];
+  for (const conv of convs.values()) {
+    const ov = settings.conversations[conv.key] || {};
+    const byExtracted = [...conv.files].sort((a, b) => Date.parse(b.meta.extractedAt) - Date.parse(a.meta.extractedAt));
+    const mainLatest = byExtracted.find((f) => f.meta.view !== 'thread') || byExtracted[0];
+    const convName = ov.name || mainLatest.meta.conversationName;
+    const convType = ov.type || (byExtracted.find((f) => f.meta.conversationType && f.meta.conversationType !== 'unknown') || mainLatest).meta.conversationType || 'unknown';
+
+    const srcKinds = new Set(conv.files.map((f) => f.meta.source));
+    if (srcKinds.has('dom') && srcKinds.has('paste')) {
+      warn('mixed_sources', conv.key, null, `「${convName}」に DOM 抽出と貼り付けの両方がある（統合していないため二重に数えている可能性）`);
+    }
+
+    // メッセージの統合（キー = 会話キー + messageId。新しい抽出を採る）
+    for (const f of conv.files) {
+      let msgs;
+      if (f.meta.source === 'paste') {
+        const p = messagesFromPaste(f);
+        msgs = p.msgs;
+        for (const w of p.warns) warn(w.code, conv.key, { fileId: f.fileId, messageId: w.messageId }, w.detail);
+      } else {
+        msgs = f.messages || [];
+      }
+      const times = [];
+      for (const m of msgs) {
+        const prev = conv.merged.get(m.id);
+        if (prev) {
+          const newer = Date.parse(f.meta.extractedAt) > Date.parse(prev.file.meta.extractedAt);
+          warn('duplicate_id', conv.key, { fileId: (newer ? f : prev.file).fileId, messageId: m.id }, `${prev.file.fileId} と ${f.fileId} にあった同じメッセージを統合（新しい抽出を採用）`);
+          if (newer) conv.merged.set(m.id, { msg: m, file: f });
+        } else {
+          conv.merged.set(m.id, { msg: m, file: f });
+        }
+      }
+      sources.push({
+        fileId: f.fileId, conversationKey: conv.key, conversationName: f.meta.conversationName,
+        conversationType: f.meta.conversationType, source: f.meta.source, view: f.meta.view || 'main',
+        reachedTop: f.meta.reachedTop, stopReason: f.meta.stopReason, messageCount: msgs.length,
+        oldest: null, newest: null, _times: times, _msgs: msgs,
+      });
+    }
+
+    // 会話としての reachedTop: どれかが true なら true、false があれば false、すべて null なら null
+    const tops = conv.files.filter((f) => f.meta.view !== 'thread').map((f) => f.meta.reachedTop);
+    const convTop = tops.includes(true) ? true : tops.includes(false) ? false : (conv.files.some((f) => f.meta.reachedTop === true) ? true : null);
+    conv.reachedTop = convTop;
+    conv.name = convName;
+    if (convTop === false) {
+      const stops = conv.files.filter((f) => f.meta.reachedTop === false).map((f) => f.meta.stopReason);
+      warn('incomplete_conversation', conv.key, null, `「${convName}」は最古まで到達していない（${[...new Set(stops)].join('・')}）`);
+    }
+
+    // レコード化
+    const convRecords = [];
+    for (const [mid, { msg, file }] of conv.merged) {
+      let at = null, precision = 'none';
+      if (msg.timeAttr && !Number.isNaN(Date.parse(msg.timeAttr))) { at = msg.timeAttr; precision = 'exact'; }
+      else {
+        const p = parseTimeText(msg.timeText, file.meta.extractedAt);
+        at = p.at; precision = p.precision;
+        if (p.relative) warn('date_relative', conv.key, { fileId: file.fileId, messageId: mid }, `「${msg.timeText}」を抽出日時を基準に解決`);
+        if (!at) warn('date_unparsed', conv.key, { fileId: file.fileId, messageId: mid }, msg.timeText ? `日時の文字列が読めない（${msg.timeText.length}文字）` : '日時が無い');
+      }
+      const authorRaw = msg.author || '';
+      const author = settings.aliases[authorRaw] || authorRaw;
+      convRecords.push({
+        id: `${conv.key}:${mid}`,
+        raw_ref: { fileId: file.fileId, messageId: mid },
+        conversationKey: conv.key, conversation: convName, conversationType: convType,
+        threadId: msg.replyTo || mid, replyTo: msg.replyTo || null,
+        at, atPrecision: precision,
+        author, authorRaw, role: settings.people[author] || 'other',
+        text: msg.text || '', mentions: msg.mentions || [],
+        flags: msg.flags || { edited: false, deleted: false, system: false },
+      });
+    }
+
+    // 孤立した返信
+    for (const r of convRecords) {
+      if (r.replyTo && !conv.merged.has(r.replyTo)) {
+        if (convTop === true) warn('orphan_reply', conv.key, r.raw_ref, `返信の親（${r.replyTo}）が見つからない`);
+        else warn('orphan_reply_partial', conv.key, r.raw_ref, `返信の親（${r.replyTo}）が見つからない（取得範囲の外の可能性）`);
+      }
+    }
+
+    // 折りたたまれた返信の解消
+    const expected = new Map();
+    for (const f of conv.files) for (const c of f.meta.collapsed || []) {
+      const exp = COLLAPSED_MEANS === 'hidden' ? c.shownCount + c.visibleReplies : c.shownCount;
+      expected.set(c.parentId, Math.max(expected.get(c.parentId) || 0, exp));
+    }
+    conv.unresolved = 0;
+    for (const [parentId, exp] of [...expected].sort()) {
+      const got = convRecords.filter((r) => r.replyTo === parentId).length;
+      if (got < exp) {
+        conv.unresolved++;
+        warn('collapsed_replies', conv.key, { fileId: conv.merged.get(parentId)?.file.fileId || conv.files[0].fileId, messageId: parentId }, `返信が ${exp - got} 件足りない（期待 ${exp} 件・取得 ${got} 件）。スレッドを開いて再抽出すると補えます`);
+      }
+    }
+    records.push(...convRecords);
+  }
+
+  // 並べ替え（決定的に）
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  records.sort((a, b) => {
+    const ta = timeOf(a.at), tb = timeOf(b.at);
+    if (Number.isNaN(ta) !== Number.isNaN(tb)) return Number.isNaN(ta) ? 1 : -1;
+    if (!Number.isNaN(ta) && ta !== tb) return ta - tb;
+    return cmp(a.conversationKey, b.conversationKey) || cmp(a.raw_ref.messageId, b.raw_ref.messageId);
+  });
+  warnings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || cmp(a.code, b.code) || cmp(a.conversationKey, b.conversationKey)
+    || cmp(a.raw_ref?.messageId || '', b.raw_ref?.messageId || '') || cmp(a.detail, b.detail));
+
+  // 取り込み元ごとの期間（その raw に含まれるメッセージの範囲）
+  const atById = new Map(records.map((r) => [r.id, r.at]));
+  for (const src of sources) {
+    const ts = src._msgs.map((m) => atById.get(`${src.conversationKey}:${m.id}`)).filter(Boolean).sort((a, b) => timeOf(a) - timeOf(b));
+    src.oldest = ts[0] || null;
+    src.newest = ts[ts.length - 1] || null;
+    delete src._times; delete src._msgs;
+  }
+  sources.sort((a, b) => cmp(a.fileId, b.fileId));
+
+  const conversations = [...convs.values()].map((c) => ({ key: c.key, name: c.name, reachedTop: c.reachedTop, unresolvedCollapsed: c.unresolved }))
+    .sort((a, b) => cmp(a.key, b.key));
+  return {
+    schema: 'teams-normalized/1',
+    generatedAt: new Date().toISOString(),
+    settingsHash: fnv1a(stable(settings)),
+    sources, conversations, records, warnings,
+  };
+}
+
+// ===== 分類と期限（analysis） =====
+function classify(text) {
+  const out = [];
+  for (const r of RULES) {
+    const found = [...new Set([...text.matchAll(r.re)].map((m) => m[0]))];
+    if (found.length) out.push({ key: r.key, matched: found });
+  }
+  return out;
+}
+const DL_EXPR = '(\\d{1,2})\\/(\\d{1,2})|(\\d{1,2})月(\\d{1,2})日|(今日|本日|明日|明後日)|(今週|来週|再来週)(?:の)?([月火水木金土日])曜日?|(今週|来週|今月|来月)(中|末)|([月火水木金土日])曜日?';
+const RE_DL_AFTER = new RegExp(`(?:${DL_EXPR})(?:\\s*\\d{1,2}時)?\\s*(?:中に|まで|締め?切|締切|〆)`, 'g');
+const RE_DL_BEFORE = new RegExp(`(?:期限|締め?切り|締切|納期|〆切?)(?:は|を|：|:)?\\s*(?:${DL_EXPR})`, 'g');
+function resolveDeadline(m, baseYmd) {
+  if (!baseYmd) return null;
+  const g = m.slice(1);
+  if (g[0]) { const mo = +g[0], d = +g[1]; return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${yearAfter(mo, baseYmd)}-${pad2(mo)}-${pad2(d)}` : null; }
+  if (g[2]) { const mo = +g[2], d = +g[3]; return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${yearAfter(mo, baseYmd)}-${pad2(mo)}-${pad2(d)}` : null; }
+  if (g[4]) return addDays(baseYmd, { 今日: 0, 本日: 0, 明日: 1, 明後日: 2 }[g[4]]);
+  if (g[5]) {
+    // 週は月曜始まり
+    const monday = addDays(baseYmd, -((dowOf(baseYmd) + 6) % 7));
+    const weekShift = { 今週: 0, 来週: 7, 再来週: 14 }[g[5]];
+    return addDays(monday, weekShift + ((DOW.indexOf(g[6]) + 6) % 7));
+  }
+  if (g[7]) return null;   // 今週中・来月末など幅のある期限は日付にしない
+  if (g[9]) {
+    const diff = ((DOW.indexOf(g[9]) - dowOf(baseYmd) + 7) % 7) || 7;   // 次のその曜日
+    return addDays(baseYmd, diff);
+  }
+  return null;
+}
+// 期限の年: 発言日より前の月なら翌年（12月の発言で「1/10まで」）
+function yearAfter(month, baseYmd) {
+  const y = +baseYmd.slice(0, 4), bm = +baseYmd.slice(5, 7);
+  return month < bm - 1 ? y + 1 : y;
+}
+function deadlinesOf(text, at) {
+  const baseYmd = at ? localYmd(new Date(at)) : null;
+  const out = [];
+  const seen = new Set();
+  for (const re of [RE_DL_AFTER, RE_DL_BEFORE]) {
+    re.lastIndex = 0;
+    for (const m of text.matchAll(re)) {
+      // 日付の式だけを取り出し直す（同じ日付の式を前後両方のパターンで二重に数えない）
+      const expr = new RegExp(DL_EXPR).exec(m[0]);
+      const pos = m.index + (expr ? expr.index : 0);
+      if (seen.has(pos)) continue;
+      seen.add(pos);
+      out.push({ text: m[0].trim(), resolved: expr ? resolveDeadline(expr, baseYmd) : null });
+    }
+  }
+  return out;
+}
+function analyze(norm) {
+  const items = norm.records.map((r) => ({ recordId: r.id, categories: classify(r.text), deadlines: deadlinesOf(r.text, r.at) }));
+  const byCategory = Object.fromEntries(CAT_KEYS.map((k) => [k, 0]));
+  const byRole = { PM: 0, PL: 0, other: 0 };
+  for (const [i, it] of items.entries()) {
+    if (!it.categories.length) byCategory.unclassified++;
+    for (const c of it.categories) byCategory[c.key]++;
+    byRole[norm.records[i].role]++;
+  }
+  return {
+    schema: 'teams-analysis/1',
+    generatedAt: new Date().toISOString(),
+    rulesVersion: RULES_VERSION,
+    normalizedRef: { settingsHash: norm.settingsHash, recordCount: norm.records.length, contentHash: fnv1a(stable(norm.records)) },
+    items,
+    summary: { byCategory, byRole, unclassifiedRatio: items.length ? +(byCategory.unclassified / items.length).toFixed(4) : 0 },
+  };
+}
+
+// ===== 再計算 =====
+function recompute() {
+  if (!state.raws.length) { state.normalized = null; state.analysis = null; }
+  else {
+    state.normalized = normalize(state.raws, state.settings);
+    state.analysis = analyze(state.normalized);
+  }
+  renderAll();
+}
+const itemOf = (id) => state.analysis.items[state._idx.get(id)];
+
+// ===== 読み込み =====
+const loadMsgs = [];
+function readFileText(file) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsText(file, 'utf-8'); });
+}
+function validateRaw(j) {
+  if (!j || j.schema !== 'teams-raw/1') return 'schema が teams-raw/1 ではない';
+  if (!j.fileId || !j.meta || !j.meta.conversationKey) return 'fileId か meta.conversationKey が無い';
+  if (j.meta.source === 'paste' ? typeof j.pastedText !== 'string' : !Array.isArray(j.messages)) return 'messages（または pastedText）が無い';
+  return null;
+}
+function addRaw(name, text) {
+  let j;
+  try { j = JSON.parse(text); } catch (e) { loadMsgs.push(['err', `${name}: JSON として読めない（${e.message}）`]); return false; }
+  const bad = validateRaw(j);
+  if (bad) { loadMsgs.push(['err', `${name}: ${bad}`]); return false; }
+  if (state.raws.some((r) => r.file.fileId === j.fileId)) { loadMsgs.push(['warn', `${name}: 同じ fileId（${j.fileId}）は読み込み済みなので取り込まない`]); return false; }
+  state.raws.push({ name, text, file: j });
+  loadMsgs.push(['ok', `${name}: ${j.meta.source === 'paste' ? '貼り付け' : (j.messages.length + ' 件')} を読み込んだ`]);
+  return true;
+}
+document.getElementById('raw-input').addEventListener('change', async (ev) => {
+  loadMsgs.length = 0;
+  const files = [...ev.target.files].sort((a, b) => (a.name < b.name ? -1 : 1));
+  for (const f of files) {
+    try { addRaw(f.name, await readFileText(f)); } catch (e) { loadMsgs.push(['err', `${f.name}: 読めない（${e.message}）`]); }
+  }
+  ev.target.value = '';
+  recompute();
+});
+document.getElementById('clear-all').addEventListener('click', () => { state.raws = []; loadMsgs.length = 0; recompute(); });
+
+document.getElementById('settings-input').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await readFileText(f));
+    if (j.schema !== 'teams-settings/1') throw new Error('schema が teams-settings/1 ではない');
+    state.settings = { schema: 'teams-settings/1', aliases: j.aliases || {}, people: j.people || {}, conversations: j.conversations || {} };
+    recompute();
+  } catch (e) { alertBox(`設定を読み込めない: ${e.message}`); }
+});
+document.getElementById('settings-save').addEventListener('click', () => {
+  download(`settings_${stamp()}.json`, JSON.stringify(state.settings, null, 2) + '\n');
+});
+
+// 貼り付け
+function randomId() { return Math.random().toString(36).slice(2, 8).padEnd(6, '0'); }
+function isoLocal(d = new Date()) {
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? '+' : '-';
+  return `${localYmd(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}${sign}${pad2(Math.floor(Math.abs(off) / 60))}:${pad2(Math.abs(off) % 60)}`;
+}
+document.getElementById('paste-import').addEventListener('click', () => {
+  const text = document.getElementById('paste-text').value;
+  const keySel = document.getElementById('paste-key').value;
+  let name = document.getElementById('paste-name').value.trim();
+  const type = document.getElementById('paste-type').value;
+  if (!text.trim()) { alertBox('貼り付けが空です'); return; }
+  if (!keySel && !name) { alertBox('会話名を入力するか、既存の会話を選んでください'); return; }
+  if (keySel && !name) name = state.normalized?.conversations.find((c) => c.key === keySel)?.name || keySel;
+  const now = new Date();
+  const raw = {
+    schema: 'teams-raw/1',
+    fileId: `raw-${stamp(now)}-${randomId()}`,
+    meta: {
+      source: 'paste', conversationKey: keySel || `name:${name}`, conversationName: name, conversationType: type, view: 'main',
+      url: null, extractedAt: isoLocal(now), extractorVersion: 'paste-1', reachedTop: null, stopReason: 'paste',
+      messageCount: 0, collapsed: [],
+    },
+    pastedText: text,
+  };
+  raw.meta.messageCount = messagesFromPaste(raw).msgs.length;
+  const fileText = JSON.stringify(raw, null, 2) + '\n';
+  const fname = `raw_${safeName(name)}_${stamp(now)}.json`;
+  download(fname, fileText);   // 取り込んだ時点で raw を保存する（AC6）
+  loadMsgs.length = 0;
+  addRaw(fname, fileText);
+  document.getElementById('paste-text').value = '';
+  recompute();
+});
+
+function alertBox(msg) {
+  const box = document.getElementById('global-banner');
+  box.replaceChildren(h('div', { class: 'banner notice' }, msg, ' ', h('button', { class: 'btn', onclick: () => box.replaceChildren() }, '閉じる')));
+}
+
+// ===== 描画 =====
+const TABS = [['import', '取り込み'], ['settings', '設定'], ['list', '一覧'], ['trend', '傾向'], ['deadline', '期限'], ['export', '出力']];
+function renderTabs() {
+  const nav = document.getElementById('tabs');
+  nav.replaceChildren(...TABS.map(([k, label]) => h('button', {
+    role: 'tab', 'aria-selected': String(state.tab === k),
+    onclick: () => { state.tab = k; renderTabs(); },
+  }, label)));
+  for (const [k] of TABS) document.getElementById(`tab-${k}`).classList.toggle('active', state.tab === k);
+}
+
+function gapInfo() {
+  const n = state.normalized;
+  if (!n) return null;
+  const gaps = n.warnings.filter((w) => w.level === 'gap');
+  const convs = new Map();
+  for (const w of gaps) convs.set(w.conversationKey, (n.conversations.find((c) => c.key === w.conversationKey) || {}).name || w.conversationKey);
+  for (const c of n.conversations) if (c.reachedTop === false) convs.set(c.key, c.name);
+  return { gaps, convs };
+}
+
+function renderAll() {
+  state._idx = new Map((state.analysis?.items || []).map((it, i) => [it.recordId, i]));
+  renderTabs();
+  renderImport();
+  renderSettings();
+  renderList();
+  renderTrend();
+  renderDeadline();
+  renderExport();
+}
+
+function renderImport() {
+  document.getElementById('load-messages').replaceChildren(...loadMsgs.map(([lv, m]) => h('div', { class: 'small', style: `color:${lv === 'err' ? 'var(--gap)' : lv === 'warn' ? 'var(--quality)' : 'var(--muted)'}` }, m)));
+  const n = state.normalized;
+  const tbl = document.getElementById('raw-table');
+  // 貼り付けの「既存の会話」選択肢
+  const keySel = document.getElementById('paste-key');
+  keySel.replaceChildren(h('option', { value: '' }, '（新しい会話）'), ...(n ? n.conversations.map((c) => h('option', { value: c.key }, c.name)) : []));
+  if (!n) { tbl.replaceChildren(h('p', { class: 'muted' }, 'まだ何も読み込んでいません。')); document.getElementById('warning-summary').replaceChildren(); return; }
+  tbl.replaceChildren(h('table', null,
+    h('tr', null, ...['ファイル', '会話', '種別', '取得', '画面', '件数', '期間', '最古まで', '終わり方'].map((t) => h('th', null, t))),
+    ...n.sources.map((s) => {
+      const raw = state.raws.find((r) => r.file.fileId === s.fileId);
+      return h('tr', null,
+        h('td', { class: 'small' }, raw ? raw.name : s.fileId),
+        h('td', null, s.conversationName),
+        h('td', null, TYPES[s.conversationType] || s.conversationType),
+        h('td', null, s.source === 'paste' ? '貼り付け' : 'DOM'),
+        h('td', null, s.view === 'thread' ? 'スレッド' : 'メイン'),
+        h('td', { class: 'num' }, s.messageCount),
+        h('td', { class: 'small' }, s.oldest ? `${fmtAt(s.oldest)} 〜 ${fmtAt(s.newest)}` : '—'),
+        h('td', null, s.reachedTop === true ? '○' : s.reachedTop === false ? h('span', { style: 'color:var(--gap);font-weight:600' }, '× 未到達') : '範囲不明'),
+        h('td', null, s.stopReason));
+    })));
+  const counts = {};
+  for (const w of n.warnings) { counts[w.level] ??= {}; counts[w.level][w.code] = (counts[w.level][w.code] || 0) + 1; }
+  const gi = gapInfo();
+  document.getElementById('warning-summary').replaceChildren(
+    h('h3', null, '警告'),
+    gi.convs.size ? h('div', { class: 'banner gap' }, `⚠ 不完全なデータを含む：${[...gi.convs.values()].join('、')}`) : h('div', { class: 'banner ok' }, '取りこぼし（欠け）の警告はありません。'),
+    h('table', null, h('tr', null, h('th', null, '区分'), h('th', null, 'コード'), h('th', null, '件数')),
+      ...['gap', 'quality', 'info'].flatMap((lv) => Object.entries(counts[lv] || {}).map(([code, c]) => h('tr', null, h('td', null, h('span', { class: `lv ${lv}` }, LEVEL_NAME[lv])), h('td', null, code), h('td', { class: 'num' }, c))))),
+    h('details', null, h('summary', { class: 'small' }, `警告の詳細（${n.warnings.length} 件）`),
+      h('table', null, ...n.warnings.map((w) => h('tr', null,
+        h('td', null, h('span', { class: `lv ${w.level}` }, LEVEL_NAME[w.level])), h('td', { class: 'small' }, w.code),
+        h('td', { class: 'small' }, w.raw_ref ? w.raw_ref.messageId : '—'), h('td', { class: 'small' }, w.detail))))));
+}
+
+function renderSettings() {
+  const n = state.normalized;
+  document.getElementById('settings-hash').textContent = `settingsHash: ${fnv1a(stable(state.settings))}`;
+  const pt = document.getElementById('people-table');
+  const ct = document.getElementById('conv-table');
+  if (!n) { pt.replaceChildren(h('p', { class: 'muted' }, 'raw を読み込むと表示名の一覧が出ます。')); ct.replaceChildren(); return; }
+  const rawNames = [...new Set([...n.records.map((r) => r.authorRaw), ...Object.keys(state.settings.aliases)])].sort();
+  const countBy = {};
+  for (const r of n.records) countBy[r.authorRaw] = (countBy[r.authorRaw] || 0) + 1;
+  pt.replaceChildren(h('table', null,
+    h('tr', null, h('th', null, '表示名'), h('th', null, '件数'), h('th', null, '正規の名前（空なら表示名のまま）'), h('th', null, '役割')),
+    ...rawNames.map((name) => {
+      const canon = state.settings.aliases[name] || name;
+      return h('tr', null,
+        h('td', null, name || '（作者不明）'),
+        h('td', { class: 'num' }, countBy[name] || 0),
+        h('td', null, h('input', { type: 'text', value: state.settings.aliases[name] || '', placeholder: name, onchange: (e) => {
+          const v = e.target.value.trim();
+          if (v && v !== name) state.settings.aliases[name] = v; else delete state.settings.aliases[name];
+          recompute();
+        } })),
+        h('td', null, h('select', { onchange: (e) => { state.settings.people[canon] = e.target.value; recompute(); } },
+          ...Object.entries(ROLES).map(([k, l]) => h('option', { value: k, selected: (state.settings.people[canon] || 'other') === k }, l)))));
+    })));
+  ct.replaceChildren(h('table', null,
+    h('tr', null, h('th', null, '会話キー'), h('th', null, '名前'), h('th', null, '種別')),
+    ...n.conversations.map((c) => {
+      const ov = state.settings.conversations[c.key] || {};
+      const rec = n.records.find((r) => r.conversationKey === c.key);
+      const setOv = (k, v) => {
+        const o = { ...(state.settings.conversations[c.key] || {}) };
+        if (v) o[k] = v; else delete o[k];
+        if (Object.keys(o).length) state.settings.conversations[c.key] = o; else delete state.settings.conversations[c.key];
+        recompute();
+      };
+      return h('tr', null,
+        h('td', { class: 'small' }, c.key),
+        h('td', null, h('input', { type: 'text', value: ov.name || '', placeholder: c.name, onchange: (e) => setOv('name', e.target.value.trim()) })),
+        h('td', null, h('select', { onchange: (e) => setOv('type', e.target.value) },
+          h('option', { value: '' }, `（抽出のまま：${TYPES[rec?.conversationType] || '不明'}）`),
+          ...Object.entries(TYPES).map(([k, l]) => h('option', { value: k, selected: ov.type === k }, l)))));
+    })));
+}
+
+// --- 一覧 ---
+const filt = { person: '', role: '', cat: '', conv: '', from: '', to: '' };
+function highlight(text) {
+  const ranges = [];
+  for (const r of RULES) for (const m of text.matchAll(r.re)) ranges.push([m.index, m.index + m[0].length]);
+  ranges.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let pos = 0;
+  for (const [s0, e0] of ranges) {
+    if (s0 < pos) continue;
+    out.push(text.slice(pos, s0), h('mark', null, text.slice(s0, e0)));
+    pos = e0;
+  }
+  out.push(text.slice(pos));
+  return out;
+}
+function msgView(r, isReply, note) {
+  const it = itemOf(r.id);
+  return h('div', { class: `msg${isReply ? ' reply' : ''}` },
+    h('div', { class: 'meta' },
+      h('b', null, r.author || '（作者不明）'), r.role !== 'other' ? h('span', { class: `role ${r.role}` }, r.role) : null,
+      `　${fmtAt(r.at)}${r.atPrecision === 'relative' ? '（相対）' : r.atPrecision === 'date' ? '（日付のみ）' : ''}　${r.conversation}　`,
+      ...(it.categories.length ? it.categories.map((c) => h('span', { class: 'badge', style: `background:${catColor(c.key)}`, title: `根拠: ${c.matched.join('、')}` }, CAT_NAME[c.key])) : [h('span', { class: 'badge', style: `background:${catColor('unclassified')}` }, '未分類')]),
+      note ? h('span', { class: 'small' }, ` ${note}`) : null),
+    h('div', { class: 'text' }, ...highlight(r.text)));
+}
+function passFilter(r) {
+  const it = itemOf(r.id);
+  if (filt.person && r.author !== filt.person) return false;
+  if (filt.role && (filt.role === 'PMPL' ? r.role === 'other' : r.role !== filt.role)) return false;
+  if (filt.cat && (filt.cat === 'unclassified' ? it.categories.length : !it.categories.some((c) => c.key === filt.cat))) return false;
+  if (filt.conv && r.conversationKey !== filt.conv) return false;
+  return true;
+}
+function passPeriod(r) {
+  if (!filt.from && !filt.to) return true;
+  const d = localYmd(new Date(r.at));
+  return (!filt.from || d >= filt.from) && (!filt.to || d <= filt.to);
+}
+function renderList() {
+  const n = state.normalized;
+  const fbox = document.getElementById('filters');
+  const body = document.getElementById('list-body');
+  if (!n) { fbox.replaceChildren(); body.replaceChildren(h('p', { class: 'muted' }, 'raw を読み込んでください。')); document.getElementById('list-count').textContent = ''; return; }
+  const sel = (key, label, opts) => h('label', null, `${label} `, h('select', { onchange: (e) => { filt[key] = e.target.value; renderList(); } },
+    h('option', { value: '' }, 'すべて'), ...opts.map(([v, l]) => h('option', { value: v, selected: filt[key] === v }, l))));
+  const people = [...new Set(n.records.map((r) => r.author))].sort();
+  fbox.replaceChildren(
+    sel('person', '人', people.map((p) => [p, p || '（作者不明）'])),
+    sel('role', '役割', [['PMPL', 'PM と PL'], ['PM', 'PM'], ['PL', 'PL'], ['other', 'その他']]),
+    sel('cat', '分類', CAT_KEYS.map((k) => [k, CAT_NAME[k]])),
+    sel('conv', '会話', n.conversations.map((c) => [c.key, c.name])),
+    h('label', null, '期間 ', h('input', { type: 'date', value: filt.from, onchange: (e) => { filt.from = e.target.value; renderList(); } }), ' 〜 ',
+      h('input', { type: 'date', value: filt.to, onchange: (e) => { filt.to = e.target.value; renderList(); } })));
+
+  const hits = n.records.filter(passFilter);
+  const dated = hits.filter((r) => r.at && passPeriod(r));
+  const undated = hits.filter((r) => !r.at);
+  // スレッドごとにまとめる（親が先、返信は親の下）
+  const byId = new Map(n.records.map((r) => [r.id, r]));
+  const threads = new Map();
+  for (const r of dated) {
+    const k = `${r.conversationKey}:${r.threadId}`;
+    if (!threads.has(k)) threads.set(k, []);
+    threads.get(k).push(r);
+  }
+  const rootTime = (k, arr) => { const root = byId.get(k); return root && root.at ? timeOf(root.at) : timeOf(arr[0].at); };
+  const ordered = [...threads].sort((a, b) => rootTime(a[0], a[1]) - rootTime(b[0], b[1]));
+  const nodes = [];
+  for (const [k, arr] of ordered) {
+    arr.sort((a, b) => (a.replyTo ? 1 : 0) - (b.replyTo ? 1 : 0) || timeOf(a.at) - timeOf(b.at));
+    const rootShown = arr.some((r) => !r.replyTo);
+    for (const r of arr) {
+      let note = null;
+      if (r.replyTo && !rootShown) {
+        const parent = byId.get(`${r.conversationKey}:${r.replyTo}`);
+        note = parent ? `↳ ${parent.author}（${fmtAt(parent.at)}）への返信` : '↳ 親メッセージは取得されていない';
+      }
+      nodes.push(msgView(r, !!r.replyTo, note));
+    }
+  }
+  document.getElementById('list-count').textContent = `表示 ${dated.length} 件（日時不明 ${undated.length} 件は下の枠）／全 ${n.records.length} 件`;
+  body.replaceChildren(
+    ...(nodes.length ? nodes : [h('p', { class: 'muted' }, '条件に合う発言はありません。')]),
+    undated.length ? h('div', { class: 'unknown-box' }, h('h3', null, `日時不明（${undated.length} 件）`),
+      h('p', { class: 'small muted' }, '日時が読めなかった発言です。期間の絞り込みに関係なく、ここに残します。'),
+      ...undated.map((r) => msgView(r, false, r.replyTo ? '（返信）' : null))) : null);
+}
+
+// --- 傾向 ---
+const CHART_PREC = new Set(['exact', 'minute', 'relative']);
+function weekOf(at) {
+  const ymd = localYmd(new Date(at));
+  return addDays(ymd, -((dowOf(ymd) + 6) % 7));
+}
+function renderTrend() {
+  const n = state.normalized;
+  const barsBox = document.getElementById('trend-bars');
+  const heatBox = document.getElementById('trend-heat');
+  document.getElementById('trend-legend').replaceChildren(...CAT_KEYS.map((k) => h('span', { style: `--c:${catColor(k)}` }, CAT_NAME[k])));
+  if (!n) { barsBox.replaceChildren(); heatBox.replaceChildren(); document.getElementById('trend-excluded').textContent = ''; document.getElementById('heat-excluded').textContent = ''; return; }
+  const pmpl = n.records.filter((r) => r.role !== 'other');
+  const usable = pmpl.filter((r) => r.at && CHART_PREC.has(r.atPrecision));
+  const weekly = pmpl.filter((r) => r.at);   // 週の集計は日付が分かれば使える
+  // 週ごとの積み上げ
+  const weeks = new Map();
+  for (const r of weekly) {
+    const w = weekOf(r.at);
+    if (!weeks.has(w)) weeks.set(w, Object.fromEntries(CAT_KEYS.map((k) => [k, 0])));
+    const it = itemOf(r.id);
+    if (!it.categories.length) weeks.get(w).unclassified++;
+    for (const c of it.categories) weeks.get(w)[c.key]++;
+  }
+  // 抜けた週も 0 で埋める
+  const wkeys = [...weeks.keys()].sort();
+  if (wkeys.length) for (let w = wkeys[0]; w <= wkeys[wkeys.length - 1]; w = addDays(w, 7)) if (!weeks.has(w)) weeks.set(w, Object.fromEntries(CAT_KEYS.map((k) => [k, 0])));
+  const allW = [...weeks.keys()].sort();
+  barsBox.replaceChildren(stackedBars(allW, weeks));
+  document.getElementById('trend-excluded').textContent = `対象：PM/PL の発言 ${pmpl.length} 件。日時不明のため外したもの ${pmpl.length - weekly.length} 件。`;
+  // ヒートマップ
+  const grid = Array.from({ length: 7 }, () => Array(24).fill(0));
+  for (const r of usable) { const d = new Date(r.at); grid[(d.getDay() + 6) % 7][d.getHours()]++; }
+  heatBox.replaceChildren(heatmap(grid));
+  document.getElementById('heat-excluded').textContent = `対象 ${usable.length} 件。時刻が無い・日時不明のため外したもの ${pmpl.length - usable.length} 件。`;
+}
+function stackedBars(weeks, data) {
+  const W = Math.max(640, 60 + weeks.length * 44), H = 280, L = 44, B = 40, T = 12;
+  const totals = weeks.map((w) => CAT_KEYS.reduce((a, k) => a + data.get(w)[k], 0));
+  const maxV = Math.max(1, ...totals);
+  const step = maxV <= 5 ? 1 : maxV <= 10 ? 2 : maxV <= 25 ? 5 : Math.ceil(maxV / 5 / 5) * 5;
+  const top = Math.ceil(maxV / step) * step;
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '週ごとの分類別件数' });
+  for (let v = 0; v <= top; v += step) {
+    svg.append(s('line', { x1: L, x2: W - 8, y1: y(v), y2: y(v), stroke: '#e3e7ee' }));
+    svg.append(s('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5d6778' }, v));
+  }
+  svg.append(s('text', { x: 4, y: T + 4, 'font-size': 11, fill: '#5d6778' }, '件'));
+  const bw = 28;
+  weeks.forEach((w, i) => {
+    const x = L + 10 + i * 44;
+    let acc = 0;
+    for (const k of CAT_KEYS) {
+      const v = data.get(w)[k];
+      if (!v) continue;
+      const r = s('rect', { x, y: y(acc + v), width: bw, height: y(acc) - y(acc + v), fill: getComputedStyle(document.documentElement).getPropertyValue(`--c-${k}`).trim() });
+      r.append(s('title', null, `${w} の週・${CAT_NAME[k]}: ${v} 件`));
+      svg.append(r);
+      acc += v;
+    }
+    if (totals[i]) svg.append(s('text', { x: x + bw / 2, y: y(totals[i]) - 3, 'text-anchor': 'middle', 'font-size': 10, fill: '#1d2430' }, totals[i]));
+    svg.append(s('text', { x: x + bw / 2, y: H - B + 14, 'text-anchor': 'middle', 'font-size': 10, fill: '#5d6778' }, `${+w.slice(5, 7)}/${+w.slice(8, 10)}`));
+  });
+  svg.append(s('text', { x: L, y: H - 6, 'font-size': 11, fill: '#5d6778' }, '週の始まり（月曜）'));
+  return svg;
+}
+function heatmap(grid) {
+  const cell = 24, L = 30, T = 22;
+  const W = L + cell * 24 + 10, H = T + cell * 7 + 30;
+  const maxV = Math.max(1, ...grid.flat());
+  const svg = s('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '曜日と時間帯ごとの件数' });
+  for (let hr = 0; hr < 24; hr += 3) svg.append(s('text', { x: L + hr * cell + cell / 2, y: T - 6, 'text-anchor': 'middle', 'font-size': 10, fill: '#5d6778' }, `${hr}時`));
+  '月火水木金土日'.split('').forEach((d, r) => {
+    svg.append(s('text', { x: L - 8, y: T + r * cell + cell / 2 + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5d6778' }, d));
+    for (let hr = 0; hr < 24; hr++) {
+      const v = grid[r][hr];
+      const rect = s('rect', { x: L + hr * cell, y: T + r * cell, width: cell - 2, height: cell - 2, rx: 3,
+        fill: v ? `rgba(47,91,211,${0.15 + 0.85 * v / maxV})` : '#f0f2f6' });
+      rect.append(s('title', null, `${d}曜 ${hr}時台: ${v} 件`));
+      svg.append(rect);
+      if (v) svg.append(s('text', { x: L + hr * cell + (cell - 2) / 2, y: T + r * cell + cell / 2 + 3, 'text-anchor': 'middle', 'font-size': 10, fill: v / maxV > 0.5 ? '#fff' : '#1d2430' }, v));
+    }
+  });
+  svg.append(s('text', { x: L, y: H - 8, 'font-size': 11, fill: '#5d6778' }, `色が濃いほど多い（最大 ${maxV} 件）`));
+  return svg;
+}
+
+// --- 期限 ---
+document.getElementById('deadline-pmpl').addEventListener('change', () => renderDeadline());
+function deadlineRows() {
+  const n = state.normalized;
+  const only = document.getElementById('deadline-pmpl').checked;
+  const rows = [];
+  n.records.forEach((r, i) => {
+    if (only && r.role === 'other') return;
+    for (const d of state.analysis.items[i].deadlines) rows.push({ r, d });
+  });
+  return rows;
+}
+function renderDeadline() {
+  const box = document.getElementById('deadline-table');
+  if (!state.normalized) { box.replaceChildren(h('p', { class: 'muted' }, 'raw を読み込んでください。')); return; }
+  const rows = deadlineRows();
+  box.replaceChildren(h('p', { class: 'small muted' }, `${rows.length} 件`), h('table', null,
+    h('tr', null, ...['発言日時', '発言者', '会話', '期限の言及', '解決した日付', '本文'].map((t) => h('th', null, t))),
+    ...rows.map(({ r, d }) => h('tr', null,
+      h('td', { class: 'small' }, fmtAt(r.at)), h('td', null, r.author, r.role !== 'other' ? h('span', { class: `role ${r.role}` }, r.role) : null),
+      h('td', { class: 'small' }, r.conversation), h('td', null, h('mark', null, d.text)),
+      h('td', null, d.resolved || h('span', { class: 'muted' }, '—')), h('td', { class: 'small' }, r.text)))));
+}
+
+// ===== 出力 =====
+function reportMd() {
+  const n = state.normalized, a = state.analysis;
+  const gi = gapInfo();
+  const L = [];
+  const oneLine = (t) => String(t).replace(/\s*\n\s*/g, ' / ');
+  L.push('# Teams 会話ナレッジ用レポート', '');
+  L.push(`- 生成日時: ${a.generatedAt}`, `- rulesVersion: ${a.rulesVersion}`, `- settingsHash: ${n.settingsHash}`, `- 発言数: ${n.records.length}`, '');
+  if (gi.convs.size) {
+    L.push('> ⚠ **不完全なデータを含む。** 次の会話で取りこぼしの可能性があります。分析ではこの欠けを前提にしてください。', '>');
+    for (const [key, name] of gi.convs) {
+      const reasons = [...new Set(n.warnings.filter((w) => w.level === 'gap' && w.conversationKey === key).map((w) => w.code))];
+      const c = n.conversations.find((x) => x.key === key);
+      if (c && c.reachedTop === false && !reasons.includes('incomplete_conversation')) reasons.push('incomplete_conversation');
+      L.push(`> - ${name}（${reasons.join('・')}）`);
+    }
+    L.push('');
+  }
+  L.push('## カバレッジ', '');
+  L.push('| 会話 | 種別 | 件数 | 期間 | 最古まで | 終わり方 | 未解消の折りたたみ |', '|---|---|---:|---|---|---|---:|');
+  for (const c of n.conversations) {
+    const recs = n.records.filter((r) => r.conversationKey === c.key);
+    const ts = recs.map((r) => r.at).filter(Boolean).sort((x, y) => timeOf(x) - timeOf(y));
+    const srcs = n.sources.filter((x) => x.conversationKey === c.key);
+    L.push(`| ${c.name} | ${TYPES[recs[0]?.conversationType] || '不明'} | ${recs.length} | ${ts.length ? `${fmtAt(ts[0])} 〜 ${fmtAt(ts[ts.length - 1])}` : '—'} | ${c.reachedTop === true ? 'はい' : c.reachedTop === false ? '**いいえ**' : '範囲不明（貼り付け）'} | ${[...new Set(srcs.map((x) => x.stopReason))].join('・')} | ${c.unresolvedCollapsed} |`);
+  }
+  L.push('');
+  const byLv = { gap: 0, quality: 0, info: 0 }, byCode = {};
+  for (const w of n.warnings) { byLv[w.level]++; byCode[w.code] = (byCode[w.code] || 0) + 1; }
+  L.push(`- 警告: 欠け ${byLv.gap} 件／品質 ${byLv.quality} 件／情報 ${byLv.info} 件`);
+  for (const [code, c] of Object.entries(byCode).sort()) L.push(`  - ${code}（${LEVEL_NAME[WARN_LEVEL[code]]}）: ${c} 件`);
+  L.push(`- 未分類の割合: ${(a.summary.unclassifiedRatio * 100).toFixed(1)}%（${a.summary.byCategory.unclassified} / ${n.records.length}）`);
+  L.push(`- 日時不明の発言: ${n.records.filter((r) => !r.at).length} 件`, '');
+  L.push('## 渡し方の注意', '');
+  L.push('- このレポートは **normalized.json（全件）と一緒に** 渡すこと。ここには PM/PL の発言しか載せていない。');
+  L.push('- 分類はキーワードのルール（' + a.rulesVersion + '）による粗い判定。未分類の発言にも管理行動が含まれうる。');
+  L.push('- 「最古まで: いいえ」「範囲不明」の会話は、期間の一部しか含まない。', '');
+  L.push('## Claude への依頼文の雛形', '', '```');
+  L.push('添付の report.md と normalized.json は、Teams の会話から抽出したプロジェクトのやり取りです。');
+  L.push('PM と PL の発言から、次の観点でプロジェクト管理のナレッジをまとめてください。');
+  L.push('1. 何を・いつ・どのように指示しているか（指示の出し方、担当の決め方、依頼の粒度）');
+  L.push('2. スケジュールと期限をどう設定し、どう追いかけているか（期限の置き方、進捗確認のタイミングと頻度）');
+  L.push('3. リスクや遅れを察知したときの動き（誰が気づき、誰にどう上げ、どう判断したか）');
+  L.push('4. 会議体や定例をどう使っているか（招集、議題、会議の前後のフォロー）');
+  L.push('5. 再現できる型（他のプロジェクトで真似できる手順やテンプレート）');
+  L.push('冒頭のカバレッジで「不完全」とされた会話は欠けがある前提で扱い、断定を避けてください。');
+  L.push('分類ラベルは参考程度とし、本文から判断してください。根拠には発言の日時と会話名を添えてください。');
+  L.push('```', '');
+  L.push('## PM/PL の発言（会話ごと・時系列）', '');
+  const byId = new Map(n.records.map((r) => [r.id, r]));
+  for (const c of n.conversations) {
+    const recs = n.records.filter((r) => r.conversationKey === c.key);
+    const threads = new Map();
+    for (const r of recs) { const k = r.threadId; if (!threads.has(k)) threads.set(k, []); threads.get(k).push(r); }
+    const blocks = [];
+    for (const [tid, arr] of threads) {
+      if (!arr.some((r) => r.role !== 'other')) continue;
+      const root = byId.get(`${c.key}:${tid}`);
+      const replies = arr.filter((r) => r.replyTo).sort((x, y) => (timeOf(x.at) || 0) - (timeOf(y.at) || 0));
+      const lines = [];
+      const fmt = (r) => {
+        const it = itemOf(r.id);
+        const cats = it.categories.length ? it.categories.map((x) => CAT_NAME[x.key]).join('・') : '未分類';
+        return `${fmtAt(r.at)} **${r.author}**（${r.role === 'other' ? 'その他' : r.role}）［${cats}］ ${oneLine(r.text)}`;
+      };
+      if (root) lines.push(root.role !== 'other' ? `- ${fmt(root)}` : `- （文脈）${fmtAt(root.at)} ${root.author}: ${oneLine(root.text).slice(0, 80)}`);
+      else lines.push('- （親メッセージは取得されていない）');
+      for (const r of replies) if (r.role !== 'other') lines.push(`  - ↳ ${fmt(r)}`);
+      blocks.push({ t: root && root.at ? timeOf(root.at) : timeOf(arr[0].at), lines });
+    }
+    if (!blocks.length) continue;
+    blocks.sort((x, y) => (Number.isNaN(x.t) ? Infinity : x.t) - (Number.isNaN(y.t) ? Infinity : y.t));
+    L.push(`### ${c.name}`, '');
+    for (const b of blocks) L.push(...b.lines);
+    L.push('');
+  }
+  L.push('## 期限の言及一覧（PM/PL）', '');
+  const dl = [];
+  n.records.forEach((r, i) => { if (r.role !== 'other') for (const d of a.items[i].deadlines) dl.push({ r, d }); });
+  if (dl.length) {
+    L.push('| 発言日時 | 発言者 | 会話 | 期限の言及 | 解決した日付 |', '|---|---|---|---|---|');
+    for (const { r, d } of dl) L.push(`| ${fmtAt(r.at)} | ${r.author} | ${r.conversation} | ${d.text} | ${d.resolved || '—'} |`);
+  } else L.push('（なし）');
+  L.push('');
+  return L.join('\n');
+}
+function normalizedCsv() {
+  const n = state.normalized;
+  return toCsv([
+    ['id', 'conversation', 'conversationType', 'at', 'atPrecision', 'author', 'authorRaw', 'role', 'threadId', 'replyTo', 'text', 'raw_fileId', 'raw_messageId'],
+    ...n.records.map((r) => [r.id, r.conversation, r.conversationType, r.at || '', r.atPrecision, r.author, r.authorRaw, r.role, r.threadId, r.replyTo || '', r.text, r.raw_ref.fileId, r.raw_ref.messageId]),
+  ]);
+}
+function renderExport() {
+  const tbl = document.getElementById('export-table');
+  const n = state.normalized;
+  const st = stamp();
+  const row = (layer, desc, btns) => h('tr', null, h('th', null, layer), h('td', { class: 'small' }, desc), h('td', null, ...btns));
+  if (!n) { tbl.replaceChildren(h('tr', null, h('td', { class: 'muted' }, 'raw を読み込んでください。'))); return; }
+  const gi = gapInfo();
+  tbl.replaceChildren(
+    row('① raw', `読み込んだファイルをそのまま書き出す（${state.raws.length} 件）。書き換えはしない`, state.raws.map((r) =>
+      h('button', { class: 'btn', onclick: () => download(r.name, r.text) }, r.name))),
+    row('② normalized', `全 ${n.records.length} 件・警告 ${n.warnings.length} 件`, [
+      h('button', { class: 'btn', onclick: () => download(`normalized_${st}.json`, JSON.stringify(state.normalized, null, 2) + '\n') }, 'JSON'),
+      ' ', h('button', { class: 'btn', onclick: () => download(`normalized_${st}.csv`, normalizedCsv(), 'text/csv;charset=utf-8') }, 'CSV（Excel用）')]),
+    row('③ analysis', `${RULES_VERSION}・未分類 ${(state.analysis.summary.unclassifiedRatio * 100).toFixed(1)}%`, [
+      h('button', { class: 'btn', onclick: () => download(`analysis_${st}.json`, JSON.stringify(state.analysis, null, 2) + '\n') }, 'JSON')]),
+    row('report', gi.convs.size ? `⚠ 不完全なデータを含む（${gi.convs.size} 会話）` : 'Claude に渡す用のまとめ', [
+      h('button', { class: 'btn primary', onclick: () => download(`report_${st}.md`, reportMd(), 'text/markdown;charset=utf-8') }, 'report.md')]),
+    row('設定', `settingsHash ${n.settingsHash}`, [
+      h('button', { class: 'btn', onclick: () => download(`settings_${st}.json`, JSON.stringify(state.settings, null, 2) + '\n') }, 'settings.json')]));
+}
+
+// ===== ブックマークレット（build.mjs が下の印のあいだを書き換える） =====
+const BOOKMARKLETS = /*BM-START*/{"probe":"// Teams Web の DOM の「構造だけ」を調べるスニペット。\n// 使い方: Teams Web で会話を開き、DevTools のコンソールに全文を貼って Enter（または index.html のブックマークレットを実行）。\n// 出力の約束:\n//   - 本文・名前などの文字（テキストノード）は «文字N» に置き換える\n//   - 属性の値は形だけにする（数字→9、英小文字→a、英大文字→A、日本語などその他の文字→*。同じ文字の連続は a{5} のように縮める）\n//     ただし tag 名・role・data-tid・class 名は開発用の識別子なので残す（数字だけは形にする）\n//   - URL も形だけにする\n// 結果は画面右下の枠に出る。中身を目で確かめてから「コピー」を押し、Claude に渡す。\n(() => {\n  'use strict';\n  const MAX_DEPTH = 14;\n  const MAX_CHILDREN = 12;\n\n  // 値の形: 文字の種類だけを残す\n  function shape(v) {\n    const s = String(v).replace(/[0-9]/g, '9').replace(/[a-z]/g, 'a').replace(/[A-Z]/g, 'A')\n      .replace(/[^\\x20-\\x7e]/g, '*');\n    return s.replace(/(.)\\1{2,}/g, (m, c) => `${c}{${m.length}}`);\n  }\n  // 識別子（data-tid・class）: 数字だけを形にする\n  // ユーザーIDやGUIDらしいもの（コロンや16進の長い並びを含む）は、識別子でも形だけにする\n  const ident = (v) => (/[:@]|[0-9a-f]{8}-[0-9a-f]{4}/i.test(String(v)) ? shape(v) : String(v).replace(/\\d+/g, (m) => `9{${m.length}}`));\n  const KEEP_AS_IDENT = new Set(['role', 'data-tid', 'data-testid', 'type', 'aria-level', 'aria-expanded', 'aria-setsize', 'aria-posinset', 'aria-selected', 'contenteditable', 'tabindex', 'dir']);\n\n  function attrs(el) {\n    const out = [];\n    for (const a of el.attributes) {\n      if (a.name === 'style' || a.name === 'src' || a.name === 'href' || a.name === 'srcset') continue;\n      if (a.name === 'class') {\n        const cls = a.value.split(/\\s+/).filter(Boolean).slice(0, 4).map(ident).join(' ');\n        if (cls) out.push(`class=\"${cls}\"`);\n        continue;\n      }\n      if (KEEP_AS_IDENT.has(a.name)) { out.push(`${a.name}=\"${ident(a.value)}\"`); continue; }\n      if (/^aria-label$|^title$|^alt$|^placeholder$/.test(a.name)) { out.push(`${a.name}=«文字${a.value.length}»`); continue; }\n      out.push(`${a.name}=\"${shape(a.value)}\"`);\n    }\n    return out.join(' ');\n  }\n  function sig(el) {\n    const tid = el.getAttribute('data-tid');\n    const role = el.getAttribute('role');\n    return `${el.tagName.toLowerCase()}${tid ? `[data-tid=\"${ident(tid)}\"]` : ''}${role ? `[role=\"${role}\"]` : ''}`;\n  }\n  function tree(el, depth, lines) {\n    const pad = '  '.repeat(depth);\n    if (depth > MAX_DEPTH) { lines.push(`${pad}…（深すぎるので省略）`); return; }\n    lines.push(`${pad}<${el.tagName.toLowerCase()} ${attrs(el)}>`);\n    let n = 0;\n    for (const c of el.childNodes) {\n      if (c.nodeType === 3) {\n        const t = c.textContent.trim();\n        if (t) lines.push(`${pad}  «文字${t.length}»`);\n      } else if (c.nodeType === 1) {\n        if (++n > MAX_CHILDREN) { lines.push(`${pad}  …（子要素 ${el.children.length} 個のうち ${MAX_CHILDREN} 個まで）`); break; }\n        if (c.tagName === 'SVG' || c.tagName === 'svg') { lines.push(`${pad}  <svg>`); continue; }\n        tree(c, depth + 1, lines);\n      }\n    }\n  }\n  const chain = (el, stop) => {\n    const out = [];\n    for (let p = el; p && p !== stop && out.length < 25; p = p.parentElement) out.push(sig(p));\n    return out.reverse().join(' > ');\n  };\n  // 同じ形の兄弟が3つ以上ある祖先（＝メッセージ1件の単位らしいもの）\n  function repeatedAncestor(el) {\n    for (let p = el; p && p.parentElement; p = p.parentElement) {\n      const same = [...p.parentElement.children].filter((s) => sig(s) === sig(p));\n      if (same.length >= 3 && p.parentElement.children.length >= 3) return p;\n    }\n    return null;\n  }\n\n  const docs = [document];\n  for (const f of document.querySelectorAll('iframe')) {\n    try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* 別オリジン */ }\n  }\n\n  const report = [];\n  const add = (s) => report.push(s);\n  add('# Teams DOM probe（文字は伏せてある）');\n  add(`url形: ${shape(location.host)}${shape(location.pathname)}${shape(location.search)}${shape(location.hash)}`);\n  add(`iframe: ${document.querySelectorAll('iframe').length} 個（中を読めたもの ${docs.length - 1} 個）`);\n  add(`userAgent: ${/Chrome\\/\\d+/.exec(navigator.userAgent)?.[0] || '不明'}`);\n\n  docs.forEach((doc, di) => {\n    add(`\\n## 文書 ${di}${di ? '（iframe）' : '（トップ）'}`);\n    // data-tid の集計\n    const tids = new Map();\n    for (const el of doc.querySelectorAll('[data-tid]')) {\n      const k = ident(el.getAttribute('data-tid'));\n      tids.set(k, (tids.get(k) || 0) + 1);\n    }\n    const tidList = [...tids].filter(([k]) => /message|chat|reply|replies|post|thread|author|time|body|content|list|scroll/i.test(k))\n      .sort((a, b) => b[1] - a[1]).slice(0, 60);\n    add(`data-tid（関係しそうなもの ${tidList.length} 種）:`);\n    for (const [k, n] of tidList) add(`  ${k} × ${n}`);\n\n    // time 要素\n    const times = [...doc.querySelectorAll('time')];\n    add(`\\n<time> 要素: ${times.length} 個`);\n    for (const t of times.slice(0, 3)) add(`  datetime形=\"${shape(t.getAttribute('datetime') || '')}\"  経路: ${chain(t, doc.body)}`);\n\n    // スクロール領域\n    const scrollers = [...doc.querySelectorAll('*')].filter((el) => {\n      const s = getComputedStyle(el);\n      return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 50 && el.clientHeight > 150;\n    }).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth).slice(0, 5);\n    add(`\\nスクロール領域（大きい順に最大5つ）:`);\n    for (const s of scrollers) add(`  ${chain(s, doc.body)}  [表示 ${s.clientHeight}px / 全体 ${s.scrollHeight}px / scrollTop ${Math.round(s.scrollTop)}]`);\n\n    // メッセージ単位らしい要素\n    const seed = times[0] || doc.querySelector('[data-tid*=\"message\" i]');\n    const unit = seed && repeatedAncestor(seed);\n    if (unit) {\n      const siblings = [...unit.parentElement.children];\n      add(`\\nメッセージ単位の候補: ${sig(unit)}（兄弟 ${siblings.length} 個）`);\n      add(`  経路: ${chain(unit, doc.body)}`);\n      const picks = [siblings[0], siblings[Math.floor(siblings.length / 2)], siblings[siblings.length - 1]].filter((v, i, a) => v && a.indexOf(v) === i);\n      picks.forEach((p, i) => {\n        add(`\\n### 候補の中身 ${i + 1}（兄弟の ${siblings.indexOf(p) + 1} 番目）`);\n        const lines = [];\n        tree(p, 0, lines);\n        add(lines.join('\\n'));\n      });\n    } else {\n      add('\\nメッセージ単位の候補: 見つからない（会話を開いた状態で実行しているか確認）');\n    }\n\n    // 返信の折りたたみ（文字は数字以外を出さない）\n    const replyBtns = [...doc.querySelectorAll('button, [role=\"button\"], a')]\n      .filter((el) => /^\\s*\\d+\\s*件の返信|返信を表示|^\\s*\\d+\\s*repl/i.test(el.innerText || ''));\n    add(`\\n「N件の返信」らしいボタン: ${replyBtns.length} 個`);\n    for (const b of replyBtns.slice(0, 3)) {\n      const label = (b.innerText || '').trim().replace(/\\d+/g, 'N').replace(/[^\\sN件の返信を表示]/g, '*');\n      add(`  文言形「${label}」  経路: ${chain(b, doc.body)}`);\n    }\n  });\n\n  add('\\n# 確認: 上に人名・本文・会話名が出ていないことを目で確かめてから渡してください。');\n  const text = report.join('\\n');\n\n  // 結果を枠に出す（会話の文字は含まない）\n  const old = document.getElementById('__teams_probe');\n  if (old) old.remove();\n  const box = document.createElement('div');\n  box.id = '__teams_probe';\n  box.style.cssText = 'position:fixed;right:12px;bottom:12px;width:560px;height:60vh;z-index:2147483647;background:#fff;color:#111;border:2px solid #444;border-radius:8px;display:flex;flex-direction:column;font:12px/1.4 monospace;box-shadow:0 4px 20px rgba(0,0,0,.3)';\n  const ta = document.createElement('textarea');\n  ta.value = text;\n  ta.readOnly = true;\n  ta.style.cssText = 'flex:1;margin:8px;font:12px/1.4 monospace;white-space:pre';\n  const bar = document.createElement('div');\n  bar.style.cssText = 'display:flex;gap:8px;padding:0 8px 8px';\n  const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'padding:4px 12px'; b.onclick = fn; bar.appendChild(b); return b; };\n  const copyBtn = mk('コピー', async () => {\n    try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand('copy'); }\n    copyBtn.textContent = 'コピーしました';\n  });\n  mk('閉じる', () => box.remove());\n  box.append(ta, bar);\n  document.body.appendChild(box);\n  console.log(text);\n})();\n"}/*BM-END*/;
+function setupBookmarklets() {
+  for (const [key, linkId, copyId] of [['extractor', 'bm-extractor', 'copy-extractor'], ['probe', 'bm-probe', 'copy-probe']]) {
+    const src = BOOKMARKLETS[key];
+    const link = document.getElementById(linkId);
+    const btn = document.getElementById(copyId);
+    if (!src) {
+      link.removeAttribute('href');
+      link.style.opacity = '.4';
+      btn.disabled = true;
+      if (key === 'extractor') document.getElementById('bm-extractor-note').textContent = '（未作成：node build.mjs を実行してください）';
+      continue;
+    }
+    link.setAttribute('href', 'javascript:' + encodeURIComponent(src));
+    link.addEventListener('click', (e) => { e.preventDefault(); alertBox('このリンクはブックマークバーへドラッグして登録し、Teams のページで使います。'); });
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(src); btn.textContent = 'コピーしました'; } catch { alertBox('コピーできませんでした'); }
+    });
+  }
+}
+
+// 種別の選択肢
+document.getElementById('paste-type').replaceChildren(...Object.entries(TYPES).map(([k, l]) => h('option', { value: k }, l)));
+setupBookmarklets();
+recompute();
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>mock teams（ダミー）</title>
+<style>
+  body { margin: 0; font: 14px sans-serif; }
+  #list { height: 400px; overflow-y: auto; border: 1px solid #ccc; }
+  .msg { padding: 8px; border-bottom: 1px solid #eee; }
+  .reply { margin-left: 24px; }
+</style></head>
+<body>
+<!-- 抽出スクリプトとプローブの動作確認用のダミー画面。実際の Teams の構造ではない -->
+<h1 data-tid="chat-title">ダミー会話</h1>
+<div id="list" data-tid="message-pane-list-viewport"><div data-tid="message-pane-list" role="list"></div></div>
+<script>
+  // 上へスクロールすると古いメッセージが足される仮想スクロールのまね（全60件・最初は20件）
+  const list = document.querySelector('[data-tid="message-pane-list"]');
+  const viewport = document.getElementById('list');
+  const ALL = [];
+  for (let i = 1; i <= 60; i++) {
+    const d = new Date(Date.UTC(2026, 10, 1, 0, 0) + i * 3600e3 * 7);
+    ALL.push({ id: String(1700000000000 + i), author: i % 3 ? 'ダミー太郎' : 'ダミー花子', at: d.toISOString(), text: `ダミー本文 ${i} です。明日までにお願いします。`, replies: i % 10 === 0 ? 2 : 0 });
+  }
+  let shown = 40;
+  function el(tag, attrs, text) { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
+  function render() {
+    list.textContent = '';
+    for (const m of ALL.slice(shown)) {
+      const item = el('div', { class: 'msg', role: 'listitem', 'data-tid': 'chat-pane-item', id: 'message-body-' + m.id, 'data-mid': m.id });
+      const head = el('div', { 'data-tid': 'message-author-name' }, m.author);
+      const t = el('time', { datetime: m.at, 'aria-label': m.at }, m.at.slice(5, 16).replace('T', ' '));
+      const body = el('div', { 'data-tid': 'chat-pane-message' }, m.text);
+      item.append(head, t, body);
+      if (m.replies) item.append(el('button', { 'data-tid': 'replies-button' }, `${m.replies}件の返信`));
+      list.append(item);
+    }
+  }
+  render();
+  viewport.scrollTop = viewport.scrollHeight;
+  viewport.addEventListener('scroll', () => {
+    if (viewport.scrollTop < 5 && shown > 0) {
+      const before = viewport.scrollHeight;
+      setTimeout(() => { shown = Math.max(0, shown - 10); render(); viewport.scrollTop = viewport.scrollHeight - before; }, 300);
+    }
+  });
+</script>
+</body></html>

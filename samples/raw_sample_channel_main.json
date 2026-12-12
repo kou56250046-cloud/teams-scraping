@@ -1,0 +1,333 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1500-aaaaaa",
+  "meta": {
+    "extractorVersion": "sample",
+    "collapsed": [
+      {
+        "parentId": "c08",
+        "shownCount": 3,
+        "visibleReplies": 1
+      },
+      {
+        "parentId": "c13",
+        "shownCount": 2,
+        "visibleReplies": 1
+      }
+    ],
+    "source": "dom",
+    "conversationKey": "19:chan-dev@thread.tacv2",
+    "conversationName": "開発チャネル",
+    "conversationType": "channel",
+    "view": "main",
+    "url": "https://teams.microsoft.com/sample/channel",
+    "extractedAt": "2026-12-12T15:00:00+09:00",
+    "reachedTop": true,
+    "stopReason": "top",
+    "messageCount": 20
+  },
+  "messages": [
+    {
+      "id": "c01",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-02T00:00:00.000Z",
+      "timeText": "11/02 09:00",
+      "text": "今週のスプリント計画です。ログイン画面は田中さん、API は鈴木さんで担当お願いします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c02",
+      "idSource": "dom",
+      "replyTo": "c01",
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-02T00:20:00.000Z",
+      "timeText": "11/02 09:20",
+      "text": "承知しました。API は11/6までに一次版を出します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c03",
+      "idSource": "dom",
+      "replyTo": "c01",
+      "author": "田中 開発",
+      "timeAttr": "2026-11-02T00:31:00.000Z",
+      "timeText": "11/02 09:31",
+      "text": "了解です",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c04",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-04T08:30:00.000Z",
+      "timeText": "11/04 17:30",
+      "text": "ログイン画面の進捗どうですか？",
+      "mentions": [
+        "田中 開発"
+      ],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c05",
+      "idSource": "dom",
+      "replyTo": "c04",
+      "author": "田中 開発",
+      "timeAttr": "2026-11-04T08:45:00.000Z",
+      "timeText": "11/04 17:45",
+      "text": "8割です。明日中に終わります。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c06",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-05T01:00:00.000Z",
+      "timeText": "11/05 10:00",
+      "text": "API の認証部分で外部仕様の確認待ちがあり、1日遅れるリスクがあります。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c07",
+      "idSource": "dom",
+      "replyTo": "c06",
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-05T01:15:00.000Z",
+      "timeText": "11/05 10:15",
+      "text": "了解。先方には私から確認します。課題管理表に登録しておいてください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c08",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-09T00:00:00.000Z",
+      "timeText": "11/09 09:00",
+      "text": "仕様確認のスレッドです。認証方式は OAuth で進めます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c09",
+      "idSource": "dom",
+      "replyTo": "c08",
+      "author": "高橋 テスト",
+      "timeAttr": "2026-11-09T00:10:00.000Z",
+      "timeText": "11/09 09:10",
+      "text": "テスト観点を整理します",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c10",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-11T04:00:00.000Z",
+      "timeText": "11/11 13:00",
+      "text": "来週の定例は水曜 14時に変更します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c11",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-12T09:00:00.000Z",
+      "timeText": "11/12 18:00",
+      "text": "結合テストの準備状況いかがでしょう？",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c12",
+      "idSource": "dom",
+      "replyTo": "c11",
+      "author": "高橋 テスト",
+      "timeAttr": "2026-11-12T09:30:00.000Z",
+      "timeText": "11/12 18:30",
+      "text": "環境の構築が遅延しています。ブロッカーは DB の権限です。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c13",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-15T23:50:00.000Z",
+      "timeText": "11/16 08:50",
+      "text": "リリース判定会議は 11/27 で確定です。それまでに残課題を0件にしてください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c14",
+      "idSource": "dom",
+      "replyTo": "c13",
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-16T00:05:00.000Z",
+      "timeText": "11/16 09:05",
+      "text": "承知しました。残課題の一覧を作ります。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c15",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": "2026-11-18T02:00:00.000Z",
+      "timeText": "11/18 11:00",
+      "text": "残課題の一覧を共有しました",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c16",
+      "idSource": "dom",
+      "replyTo": "c15",
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-19T07:00:00.000Z",
+      "timeText": "11/19 16:00",
+      "text": "ありがとうございます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c17",
+      "idSource": "dom",
+      "replyTo": "c-missing",
+      "author": "田中 開発",
+      "timeAttr": "2026-11-20T01:00:00.000Z",
+      "timeText": "11/20 10:00",
+      "text": "（親が取れていない返信）こちらも対応済みです",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c18",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-23T00:00:00.000Z",
+      "timeText": "11/23 09:00",
+      "text": "デモ用のデータ準備をお願いします。期限は 11/25 です。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c19",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-24T06:00:00.000Z",
+      "timeText": "11/24 15:00",
+      "text": "デモデータの件、方針は本番の匿名化データで行きます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c20",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-26T10:00:00.000Z",
+      "timeText": "11/26 19:00",
+      "text": "明日の判定会議、資料の最終確認をお願いします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    }
+  ]
+}

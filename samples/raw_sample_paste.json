@@ -1,0 +1,19 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1550-ffffff",
+  "meta": {
+    "source": "paste",
+    "conversationKey": "19:grp-pmo@thread.v2",
+    "conversationName": "PMO 定例グループ",
+    "conversationType": "group",
+    "view": "main",
+    "url": null,
+    "extractedAt": "2026-12-12T15:50:00+09:00",
+    "extractorVersion": "paste",
+    "reachedTop": null,
+    "stopReason": "paste",
+    "messageCount": 0,
+    "collapsed": []
+  },
+  "pastedText": "2026年12月1日\n高橋 テスト 9:00\n性能テストの結果を共有します。問題なしです。\n佐藤 PM 9:10\nありがとうございます。本番リリースは 12/15 で進めます。\n(編集済み)\n鈴木 PL 9:20\n承知しました。リリース手順の確認をお願いします。"
+}

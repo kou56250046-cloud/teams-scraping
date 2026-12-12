@@ -1,0 +1,7 @@
+# 実データは置かない（samples/ のダミーは除く）
+raw_*
+normalized_*
+analysis_*
+report_*
+settings_*.json
+!samples/**

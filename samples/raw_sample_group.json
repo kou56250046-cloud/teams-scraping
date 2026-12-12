@@ -1,0 +1,245 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1520-cccccc",
+  "meta": {
+    "extractorVersion": "sample",
+    "collapsed": [],
+    "source": "dom",
+    "conversationKey": "19:grp-pmo@thread.v2",
+    "conversationName": "PMO 定例グループ",
+    "conversationType": "group",
+    "view": "main",
+    "url": "https://teams.microsoft.com/sample/group",
+    "extractedAt": "2026-12-12T15:20:00+09:00",
+    "reachedTop": true,
+    "stopReason": "top",
+    "messageCount": 15
+  },
+  "messages": [
+    {
+      "id": "m100",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-02T23:30:00.000Z",
+      "timeText": "11/03 08:30",
+      "text": "朝会の議題です。各自の進捗を共有してください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g02",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": "2026-11-02T23:35:00.000Z",
+      "timeText": "11/03 08:35",
+      "text": "画面は予定どおりです",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g03",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "高橋 テスト",
+      "timeAttr": "2026-11-02T23:36:00.000Z",
+      "timeText": "11/03 08:36",
+      "text": "テスト計画を作成中です",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g04",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-09T23:30:00.000Z",
+      "timeText": "11/10 08:30",
+      "text": "今週の打ち合わせは木曜に移します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g05",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM (ゲスト)",
+      "timeAttr": "2026-11-09T23:40:00.000Z",
+      "timeText": "11/10 08:40",
+      "text": "了解です。資料は前日までにください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g06",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-16T23:30:00.000Z",
+      "timeText": "11/17 08:30",
+      "text": "スケジュールに遅れが出ている項目はありますか？",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g07",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": "2026-11-16T23:45:00.000Z",
+      "timeText": "11/17 08:45",
+      "text": "ありません",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g08",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-23T23:30:00.000Z",
+      "timeText": "11/24 08:30",
+      "text": "リリース後の運用体制について、来週MTGを設定します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g09",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-23T23:50:00.000Z",
+      "timeText": "11/24 08:50",
+      "text": "お願いします。体制案は鈴木さんでまとめてください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g10",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "高橋 テスト",
+      "timeAttr": "2026-12-01T00:00:00.000Z",
+      "timeText": "12/01 09:00",
+      "text": "性能テストの結果を共有します。問題なしです。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g11",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-08T00:00:00.000Z",
+      "timeText": "12/08 09:00",
+      "text": "年末の対応方針を決定しました。12/26 で作業を締めます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g12",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": null,
+      "timeText": "昨日 10:30",
+      "text": "昨日の件、対応しました。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g13",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "田中 開発",
+      "timeAttr": null,
+      "timeText": "時刻不明",
+      "text": "ありがとうございます",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g14",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-11T08:00:00.000Z",
+      "timeText": "12/11 17:00",
+      "text": "明日までに週報をお願いします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "g15",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "高橋 テスト",
+      "timeAttr": "2026-12-11T08:30:00.000Z",
+      "timeText": "12/11 17:30",
+      "text": "お疲れさまです",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    }
+  ]
+}

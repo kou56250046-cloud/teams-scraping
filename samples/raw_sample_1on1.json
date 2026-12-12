@@ -1,0 +1,170 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1530-dddddd",
+  "meta": {
+    "extractorVersion": "sample",
+    "collapsed": [],
+    "source": "dom",
+    "conversationKey": "19:1on1-sato-suzuki@unq.gbl.spaces",
+    "conversationName": "佐藤 PM / 鈴木 PL",
+    "conversationType": "1on1",
+    "view": "main",
+    "url": "https://teams.microsoft.com/sample/1on1",
+    "extractedAt": "2026-12-12T15:30:00+09:00",
+    "reachedTop": true,
+    "stopReason": "top",
+    "messageCount": 10
+  },
+  "messages": [
+    {
+      "id": "m100",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-06T10:00:00.000Z",
+      "timeText": "11/06 19:00",
+      "text": "来週のレビュー、論点を整理しておいてください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o02",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-06T10:10:00.000Z",
+      "timeText": "11/06 19:10",
+      "text": "承知しました。懸念点も合わせてまとめます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o03",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-13T11:00:00.000Z",
+      "timeText": "11/13 20:00",
+      "text": "先方との調整、状況どうですか？",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o04",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-13T11:20:00.000Z",
+      "timeText": "11/13 20:20",
+      "text": "回答待ちです。来週月曜までに来なければエスカレーションします。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o05",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-13T11:25:00.000Z",
+      "timeText": "11/13 20:25",
+      "text": "その方針で進めてください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o06",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-20T12:00:00.000Z",
+      "timeText": "11/20 21:00",
+      "text": "メンバーの稼働、問題ありませんか？",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o07",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-20T12:15:00.000Z",
+      "timeText": "11/20 21:15",
+      "text": "田中さんが少し逼迫しています。タスクを再配分します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o08",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-27T09:00:00.000Z",
+      "timeText": "11/27 18:00",
+      "text": "判定会議おつかれさまでした。次フェーズの計画を 12/4 までに作ってください。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o09",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "鈴木 PL",
+      "timeAttr": "2026-12-04T08:00:00.000Z",
+      "timeText": "12/04 17:00",
+      "text": "次フェーズ計画を送りました。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "o10",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-12-05T00:00:00.000Z",
+      "timeText": "12/05 09:00",
+      "text": "確認しました。この案で承認します。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1510-bbbbbb",
+  "meta": {
+    "extractorVersion": "sample",
+    "collapsed": [],
+    "source": "dom",
+    "conversationKey": "19:chan-dev@thread.tacv2",
+    "conversationName": "開発チャネル > 仕様確認",
+    "conversationType": "channel",
+    "view": "thread",
+    "url": "https://teams.microsoft.com/sample/thread",
+    "extractedAt": "2026-12-12T15:10:00+09:00",
+    "reachedTop": true,
+    "stopReason": "top",
+    "messageCount": 5
+  },
+  "messages": [
+    {
+      "id": "c08",
+      "idSource": "dom",
+      "replyTo": null,
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-09T00:00:00.000Z",
+      "timeText": "11/09 09:00",
+      "text": "仕様確認のスレッドです。認証方式は OAuth で進めます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c09",
+      "idSource": "dom",
+      "replyTo": "c08",
+      "author": "高橋 テスト",
+      "timeAttr": "2026-11-09T00:10:00.000Z",
+      "timeText": "11/09 09:10",
+      "text": "テスト観点を整理します",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c08r1",
+      "idSource": "dom",
+      "replyTo": "c08",
+      "author": "鈴木 PL",
+      "timeAttr": "2026-11-09T00:40:00.000Z",
+      "timeText": "11/09 09:40",
+      "text": "トークンの有効期限は先方に確認が必要です。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c08r2",
+      "idSource": "dom",
+      "replyTo": "c08",
+      "author": "佐藤 PM",
+      "timeAttr": "2026-11-09T01:00:00.000Z",
+      "timeText": "11/09 10:00",
+      "text": "確認しておきます。11/10までに回答をもらいます。",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    },
+    {
+      "id": "c08r3",
+      "idSource": "dom",
+      "replyTo": "c08",
+      "author": "田中 開発",
+      "timeAttr": "2026-11-09T01:30:00.000Z",
+      "timeText": "11/09 10:30",
+      "text": "実装はそれまで保留にします",
+      "mentions": [],
+      "flags": {
+        "edited": false,
+        "deleted": false,
+        "system": false
+      }
+    }
+  ]
+}
