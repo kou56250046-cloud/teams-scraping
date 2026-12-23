@@ -1,5 +1,5 @@
 // ダミー会話のサンプルを作る（実データではない）。node samples/gen-samples.mjs
-// 異常ケース: 日時が読めない / 相対日時 / 重複ID / 別会話の同じID / 孤立した返信 / DOMと貼り付けの混在 / 中断 / 折りたたみ（解消・未解消）
+// 異常ケース: 日時が読めない / 相対日時 / 重複ID / 別会話の同じID / 孤立した返信 / DOMと貼り付けの混在 / 中断 / 折りたたみ（解消・未解消） / Graph の全件と差分（編集・削除・システムメッセージ・メンション）
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -164,6 +164,88 @@ save('raw_sample_paste.json', {
     reachedTop: null, stopReason: 'paste', messageCount: 0, collapsed: [],
   },
   pastedText: pasted,
+});
+
+// 8. Graph で取得した会議チャット（全件と差分）。messages は Graph の chatMessage の形そのまま（新しい順）
+const GC = '19:meeting_sample-weekly@thread.v2';
+const TENANT = '00000000-0000-0000-0000-0000000000aa';
+const UID = { [PM]: 'u-0001', [PL]: 'u-0002', [M1]: 'u-0003', [M2]: 'u-0004' };
+const utc = (jst) => new Date(jst.replace(' ', 'T') + ':00+09:00').toISOString();   // 2026-11-02T00:00:00.000Z
+const gUser = (name) => ({ '@odata.type': '#microsoft.graph.teamworkUserIdentity', id: UID[name], displayName: name, userIdentityType: 'aadUser', tenantId: TENANT });
+// html: 本文の HTML。at: メンションする人の配列（本文の <at id="n"> と対応）
+function gmsg(id, author, jst, html, { at = [], edited = null, deleted = null, modified = null, system = null } = {}) {
+  const created = utc(jst);
+  return {
+    id, replyToId: null, etag: id, messageType: system ? 'systemEventMessage' : 'message',
+    createdDateTime: created,
+    lastModifiedDateTime: modified ? utc(modified) : created,
+    lastEditedDateTime: edited ? utc(edited) : null,
+    deletedDateTime: deleted ? utc(deleted) : null,
+    subject: null, summary: null, chatId: GC, importance: 'normal', locale: 'en-us', webUrl: null,
+    channelIdentity: null, policyViolation: null,
+    eventDetail: system || null,
+    from: system ? null : { application: null, device: null, user: gUser(author) },
+    body: system ? { contentType: 'html', content: '<systemEventMessage/>' } : { contentType: 'html', content: deleted ? '' : html },
+    attachments: [],
+    mentions: at.map((name, i) => ({ id: i, mentionText: name, mentioned: { application: null, device: null, conversation: null, tag: null, user: gUser(name) } })),
+    reactions: [],
+  };
+}
+const ms = (jst) => String(Date.parse(utc(jst)));   // Graph の id はミリ秒の数字
+const gfull = [
+  gmsg(ms('2026-12-01 09:59'), null, '2026-12-01 09:59', '', { system: { '@odata.type': '#microsoft.graph.callEndedEventMessageDetail', callDuration: 'PT59M' } }),
+  gmsg(ms('2026-12-01 09:00'), null, '2026-12-01 09:00', '', { system: { '@odata.type': '#microsoft.graph.callStartedEventMessageDetail' } }),
+  gmsg(ms('2026-11-30 18:00'), PM, '2026-11-30 18:00', '<p>明日の定例の議題を送ります。</p><ul><li>進捗</li><li>課題</li></ul>'),
+  gmsg(ms('2026-11-28 10:00'), M2, '2026-11-28 10:00', '<p>結合テストの消化率は 80% です。</p>'),
+  gmsg(ms('2026-11-27 17:00'), PL, '2026-11-27 17:00', '<p><at id="0">田中 開発</at> 画面の不具合 3 件、12/3 までに修正をお願いします。</p>', { at: [M1] }),
+  gmsg(ms('2026-11-27 16:00'), PM, '2026-11-27 16:00', '<p>来週のリリース判定は 12/5 に決定しました。</p>'),
+  gmsg(ms('2026-11-26 11:00'), M1, '2026-11-26 11:00', '<p>了解です</p>'),
+  gmsg(ms('2026-11-26 10:30'), PL, '2026-11-26 10:30', '<p>環境の切り替えで半日遅れるリスクがあります。<br>対策を検討します。</p>', { edited: '2026-11-26 10:35', modified: '2026-11-26 10:35' }),
+  gmsg(ms('2026-11-25 09:00'), PM, '2026-11-25 09:00', '<p>進捗はいかがですか？</p>'),
+  gmsg(ms('2026-11-24 15:00'), M2, '2026-11-24 15:00', '<p>テスト環境の準備ができました</p>'),
+  gmsg(ms('2026-11-24 09:00'), PM, '2026-11-24 09:00', '<p><at id="0">鈴木 PL</at> <at id="1">高橋 テスト</at> 今週の定例は木曜 10 時に変更します。</p>', { at: [PL, M2] }),
+  gmsg(ms('2026-11-21 18:00'), PL, '2026-11-21 18:00', '<p>（取り消された発言）</p>', { deleted: '2026-11-21 18:05', modified: '2026-11-21 18:05' }),
+  gmsg(ms('2026-11-21 17:00'), M1, '2026-11-21 17:00', '<p>API の仕様、確認待ちです</p>'),
+  gmsg(ms('2026-11-20 13:00'), PM, '2026-11-20 13:00', '<p>先方への確認は私が対応します。課題表に登録をお願いします。</p>'),
+  gmsg(ms('2026-11-20 10:00'), PL, '2026-11-20 10:00', '<p>認証の外部仕様が未確定で、ブロッカーになっています。</p>'),
+  gmsg(ms('2026-11-19 09:00'), M2, '2026-11-19 09:00', '<p>テスト観点表を共有しました</p>'),
+  gmsg(ms('2026-11-18 17:30'), PM, '2026-11-18 17:30', '<p>ありがとうございます。&lt;重要&gt; 金曜までに目を通します &amp; コメントします。</p>'),
+  gmsg(ms('2026-11-18 17:00'), M1, '2026-11-18 17:00', '<p>設計書を更新しました</p>'),
+  gmsg(ms('2026-11-17 09:30'), PL, '2026-11-17 09:30', '<p>承知しました。11/21 までに一次版を出します。</p>'),
+  gmsg(ms('2026-11-17 09:00'), PM, '2026-11-17 09:00', '<p>API 設計は鈴木さん、画面は田中さんで担当お願いします。</p>'),
+  gmsg(ms('2026-11-16 16:00'), M2, '2026-11-16 16:00', '<p>よろしくお願いします</p>'),
+  gmsg(ms('2026-11-16 15:00'), M1, '2026-11-16 15:00', '<p>よろしくお願いします</p>'),
+  gmsg(ms('2026-11-16 14:30'), PL, '2026-11-16 14:30', '<p>体制表を作成しました。確認をお願いします。</p>'),
+  gmsg(ms('2026-11-16 14:00'), PM, '2026-11-16 14:00', '<p>キックオフです。スケジュールはマスタ WBS で管理します。</p>'),
+  gmsg(ms('2026-11-13 18:00'), PM, '2026-11-13 18:00', '<p>来週月曜にキックオフを設定しました。</p>'),
+  gmsg(ms('2026-11-13 17:00'), PL, '2026-11-13 17:00', '<p>メンバーのアサインが確定しました</p>'),
+  gmsg(ms('2026-11-12 11:00'), PM, '2026-11-12 11:00', '<p>体制案を 11/13 までにまとめてください。</p>'),
+  gmsg(ms('2026-11-12 10:30'), PL, '2026-11-12 10:30', '<p>了解しました</p>'),
+  gmsg(ms('2026-11-12 10:00'), PM, '2026-11-12 10:00', '<p>新しい案件の準備を始めます。</p>'),
+  gmsg(ms('2026-11-12 09:59'), null, '2026-11-12 09:59', '', { system: { '@odata.type': '#microsoft.graph.chatRenamedEventMessageDetail', chatDisplayName: '週次進捗会議' } }),
+];
+const gmeta = (extra) => ({
+  source: 'graph', conversationKey: GC, conversationName: '週次進捗会議', conversationType: 'meeting', view: 'main',
+  url: null, extractorVersion: 'graph-fetch/1', collapsed: [], chatType: 'meeting', ...extra,
+});
+const fullMax = gfull.map((m) => m.lastModifiedDateTime).sort().at(-1);
+save('raw_sample_graph_full.json', {
+  schema: 'teams-raw/1', fileId: 'raw-20261212-1600-gggggg',
+  meta: gmeta({ extractedAt: '2026-12-12T16:00:00+09:00', reachedTop: true, stopReason: 'top', messageCount: gfull.length, mode: 'full', since: null }),
+  messages: gfull,
+});
+// 差分：新しい 3 件、編集された 1 件（11/30 の議題）、取り消された 1 件（11/28）の新しい版
+const gdelta = [
+  gmsg(ms('2026-12-03 10:00'), PM, '2026-12-03 10:00', '<p>判定会議の資料、12/4 までに最終版をお願いします。</p>'),
+  gmsg(ms('2026-12-02 09:10'), PL, '2026-12-02 09:10', '<p>承知しました</p>'),
+  gmsg(ms('2026-11-28 10:00'), M2, '2026-11-28 10:00', '', { deleted: '2026-12-02 09:05', modified: '2026-12-02 09:05' }),
+  gmsg(ms('2026-12-02 09:00'), PM, '2026-12-02 09:00', '<p>不具合の修正状況を確認させてください。</p>'),
+  gmsg(ms('2026-11-30 18:00'), PM, '2026-11-30 18:00', '<p>明日の定例の議題を送ります。</p><ul><li>進捗</li><li>課題</li><li>リリース判定の準備</li></ul>', { edited: '2026-12-02 08:00', modified: '2026-12-02 08:00' }),
+].sort((a, b) => b.lastModifiedDateTime.localeCompare(a.lastModifiedDateTime));
+save('raw_sample_graph_delta.json', {
+  schema: 'teams-raw/1', fileId: 'raw-20261212-1700-hhhhhh',
+  meta: gmeta({ extractedAt: '2026-12-12T17:00:00+09:00', reachedTop: false, stopReason: 'delta', messageCount: gdelta.length, mode: 'delta', since: fullMax }),
+  messages: gdelta,
 });
 
 // 7. 設定

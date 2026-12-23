@@ -1,0 +1,208 @@
+{
+  "schema": "teams-raw/1",
+  "fileId": "raw-20261212-1700-hhhhhh",
+  "meta": {
+    "source": "graph",
+    "conversationKey": "19:meeting_sample-weekly@thread.v2",
+    "conversationName": "週次進捗会議",
+    "conversationType": "meeting",
+    "view": "main",
+    "url": null,
+    "extractorVersion": "graph-fetch/1",
+    "collapsed": [],
+    "chatType": "meeting",
+    "extractedAt": "2026-12-12T17:00:00+09:00",
+    "reachedTop": false,
+    "stopReason": "delta",
+    "messageCount": 5,
+    "mode": "delta",
+    "since": "2026-12-01T00:59:00.000Z"
+  },
+  "messages": [
+    {
+      "id": "1796259600000",
+      "replyToId": null,
+      "etag": "1796259600000",
+      "messageType": "message",
+      "createdDateTime": "2026-12-03T01:00:00.000Z",
+      "lastModifiedDateTime": "2026-12-03T01:00:00.000Z",
+      "lastEditedDateTime": null,
+      "deletedDateTime": null,
+      "subject": null,
+      "summary": null,
+      "chatId": "19:meeting_sample-weekly@thread.v2",
+      "importance": "normal",
+      "locale": "en-us",
+      "webUrl": null,
+      "channelIdentity": null,
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+          "id": "u-0001",
+          "displayName": "佐藤 PM",
+          "userIdentityType": "aadUser",
+          "tenantId": "00000000-0000-0000-0000-0000000000aa"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": "<p>判定会議の資料、12/4 までに最終版をお願いします。</p>"
+      },
+      "attachments": [],
+      "mentions": [],
+      "reactions": []
+    },
+    {
+      "id": "1796170200000",
+      "replyToId": null,
+      "etag": "1796170200000",
+      "messageType": "message",
+      "createdDateTime": "2026-12-02T00:10:00.000Z",
+      "lastModifiedDateTime": "2026-12-02T00:10:00.000Z",
+      "lastEditedDateTime": null,
+      "deletedDateTime": null,
+      "subject": null,
+      "summary": null,
+      "chatId": "19:meeting_sample-weekly@thread.v2",
+      "importance": "normal",
+      "locale": "en-us",
+      "webUrl": null,
+      "channelIdentity": null,
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+          "id": "u-0002",
+          "displayName": "鈴木 PL",
+          "userIdentityType": "aadUser",
+          "tenantId": "00000000-0000-0000-0000-0000000000aa"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": "<p>承知しました</p>"
+      },
+      "attachments": [],
+      "mentions": [],
+      "reactions": []
+    },
+    {
+      "id": "1795827600000",
+      "replyToId": null,
+      "etag": "1795827600000",
+      "messageType": "message",
+      "createdDateTime": "2026-11-28T01:00:00.000Z",
+      "lastModifiedDateTime": "2026-12-02T00:05:00.000Z",
+      "lastEditedDateTime": null,
+      "deletedDateTime": "2026-12-02T00:05:00.000Z",
+      "subject": null,
+      "summary": null,
+      "chatId": "19:meeting_sample-weekly@thread.v2",
+      "importance": "normal",
+      "locale": "en-us",
+      "webUrl": null,
+      "channelIdentity": null,
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+          "id": "u-0004",
+          "displayName": "高橋 テスト",
+          "userIdentityType": "aadUser",
+          "tenantId": "00000000-0000-0000-0000-0000000000aa"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": ""
+      },
+      "attachments": [],
+      "mentions": [],
+      "reactions": []
+    },
+    {
+      "id": "1796169600000",
+      "replyToId": null,
+      "etag": "1796169600000",
+      "messageType": "message",
+      "createdDateTime": "2026-12-02T00:00:00.000Z",
+      "lastModifiedDateTime": "2026-12-02T00:00:00.000Z",
+      "lastEditedDateTime": null,
+      "deletedDateTime": null,
+      "subject": null,
+      "summary": null,
+      "chatId": "19:meeting_sample-weekly@thread.v2",
+      "importance": "normal",
+      "locale": "en-us",
+      "webUrl": null,
+      "channelIdentity": null,
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+          "id": "u-0001",
+          "displayName": "佐藤 PM",
+          "userIdentityType": "aadUser",
+          "tenantId": "00000000-0000-0000-0000-0000000000aa"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": "<p>不具合の修正状況を確認させてください。</p>"
+      },
+      "attachments": [],
+      "mentions": [],
+      "reactions": []
+    },
+    {
+      "id": "1796029200000",
+      "replyToId": null,
+      "etag": "1796029200000",
+      "messageType": "message",
+      "createdDateTime": "2026-11-30T09:00:00.000Z",
+      "lastModifiedDateTime": "2026-12-01T23:00:00.000Z",
+      "lastEditedDateTime": "2026-12-01T23:00:00.000Z",
+      "deletedDateTime": null,
+      "subject": null,
+      "summary": null,
+      "chatId": "19:meeting_sample-weekly@thread.v2",
+      "importance": "normal",
+      "locale": "en-us",
+      "webUrl": null,
+      "channelIdentity": null,
+      "policyViolation": null,
+      "eventDetail": null,
+      "from": {
+        "application": null,
+        "device": null,
+        "user": {
+          "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+          "id": "u-0001",
+          "displayName": "佐藤 PM",
+          "userIdentityType": "aadUser",
+          "tenantId": "00000000-0000-0000-0000-0000000000aa"
+        }
+      },
+      "body": {
+        "contentType": "html",
+        "content": "<p>明日の定例の議題を送ります。</p><ul><li>進捗</li><li>課題</li><li>リリース判定の準備</li></ul>"
+      },
+      "attachments": [],
+      "mentions": [],
+      "reactions": []
+    }
+  ]
+}
