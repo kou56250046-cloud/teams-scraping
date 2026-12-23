@@ -1,7 +1,8 @@
 # teams-scraping
 
 Teams のチャット・スレッドを抽出し、PM/PL の指示・スケジュール管理の行動をナレッジ化するためのローカル HTML ツール。
-Graph API を使った取得ツールではない。会話を外部（LLM など）へ送信するツールでもない。
+チャットは Microsoft Graph から読み取りだけで取得する（`fetcher/server.ps1`）。チャネルは Teams Web からの抽出（ブックマークレット）のまま。
+会話を外部（LLM など）へ送信するツールではない。
 
 ---
 
@@ -15,21 +16,22 @@ Graph API を使った取得ツールではない。会話を外部（LLM など
 - ビルドが要る場合も Node 標準モジュール（`node:fs` / `node:path`）だけで書く
 - React / Vue / Vite / Tailwind / チャートライブラリ、いずれも使わない
 
-### 2. オフラインで完全に動く
+### 2. 分析はオフラインで完全に動く（通信するのは取得だけ）
 
 - CDN からのスクリプト・フォント・画像の読み込みを**しない**
-- ツールは実行時にネットワークへ一切アクセスしない（会話データを外へ出さない）
+- `index.html` が通信するのは、127.0.0.1 から開いたときの自分の取得サーバーだけ（CSP は `connect-src 'self'`）
+- 取得サーバー（`fetcher/server.ps1`）が通信するのは、Microsoft のサインインと graph.microsoft.com への GET だけ。会話データを外へ出さない
 - グラフは素の SVG で描く
 
 ### 3. `file://` で開ける
 
-- `index.html` はダブルクリックで開いて完全に機能する
-- データは `<input type="file">` で読み込む。`fetch()` に頼らない
+- `index.html` はダブルクリックで開いて、取得タブ以外のすべてが機能する
+- `file://` で開いたときはデータを `<input type="file">` で読み込み、`fetch()` を使わない。`fetch()` は取得タブの `api()` だけが使う
 - 保存はブラウザのダウンロードで行う
 
 ### 4. 外部サービスを使わない
 
-DB・認証・ホスティング・LLM API はいずれも使わない。
+Microsoft のサインインと Graph の読み取り（Chat.Read・User.Read）以外の外部サービスは使わない。DB・ホスティング・LLM API は使わない。
 
 ---
 
@@ -47,13 +49,22 @@ DB・認証・ホスティング・LLM API はいずれも使わない。
 ## 構成
 
 ```
-index.html          ツール本体（読み込み・整形・分析・出力）
-extractor/          Teams Web 上で実行する抽出スクリプト（ブックマークレット）
+index.html          ツール本体（取得・読み込み・整形・分析・出力）
+fetcher/            Graph でチャットを取得するローカルサーバー（server.ps1）・起動の bat・検証・テスト・-Mock のダミー
+extractor/          Teams Web 上で実行する抽出スクリプト（ブックマークレット。チャネル用）
 samples/            ダミー会話データ（検証用。実データは置かない）
-.claude/specs/      仕様書
+data/               取得した実データ（raw と取得記録）。リポジトリ直下にあるが .gitignore で除外
+.claude/specs/      仕様書（graph-fetch が Graph 取得、teams-extract-knowledge が全体）
 ```
 
 実データ（raw_*.json など）はリポジトリに置かない。
+
+よく使うコマンド：
+
+```bash
+powershell -ExecutionPolicy Bypass -File fetcher/tests/server_mock.ps1   # 取得サーバーのテスト（-Mock・サインインしない）
+node fetcher/mock/gen-mock.mjs                                          # -Mock のダミーを作り直す
+```
 
 ---
 

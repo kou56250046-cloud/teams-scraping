@@ -5,3 +5,8 @@ analysis_*
 report_*
 settings_*.json
 !samples/**
+
+# 検証の結果（件数だけだが共有の対象外）
+fetcher/verify-result.txt
+# Graph で取得したデータ
+data/

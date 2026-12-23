@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 外部への通信をブラウザの側で禁止する。会話データを外へ出さないための保険 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- 外部への通信をブラウザの側で禁止する。会話データを外へ出さないための保険。
+     connect-src 'self' は、127.0.0.1 の取得サーバー（fetcher/server.ps1）から開いたときに自分のサーバーとだけ話すため -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Teams 会話ナレッジ化ツール</title>
 <style>
   :root {
@@ -75,9 +76,33 @@
 <main>
   <div id="global-banner"></div>
 
+  <section class="tab" id="tab-fetch">
+    <div class="card">
+      <h2>Teams のチャットを取得する</h2>
+      <p class="small muted">Microsoft Graph から読み取りだけで取得し、<code>data/raw/</code> に保存してそのまま読み込みます。チャネルは対象外です（「取り込み」タブの抽出ツールを使います）。</p>
+      <div id="fetch-box"></div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-import">
     <div class="card">
-      <h2>1. 抽出ツールの準備（初回だけ）</h2>
+      <h2>Graph で取得する準備（チャット・おすすめ。初回だけ）</h2>
+      <p class="small muted">チャット（1 対 1・グループ・会議）は、Microsoft のサインインだけで画面のボタンから取得できます（Windows）。必要なファイルをここから保存します。</p>
+      <ol class="small">
+        <li>新しい空のフォルダを作ります（例：ドキュメントの中に「Teamsナレッジ」）。ダウンロードフォルダにそのまま置かないでください。</li>
+        <li><span id="srv-tool-step">ツール本体（右上の「ツールをダウンロード」で保存した <code>teams-knowledge-tool.html</code>）</span>と、下の 2 つを保存し、3 つともそのフォルダへ移します。ブラウザが「危険なファイル」などの警告を出したら、ファイル名を確かめて「保存（保持）」を選びます。</li>
+        <li>名前に「 (1)」などが付いたら元の名前に直し、古いファイルは消します（bat は server.ps1 という名前で呼びます）。</li>
+        <li><code>Teamsナレッジを開く.bat</code> をダブルクリックします。初回に Windows の警告が出たら、内容を確かめて実行します。サインインのあと、取得の画面がブラウザで開きます。</li>
+      </ol>
+      <div class="row" id="srv-buttons">
+        <button class="btn" id="dl-server-ps1">server.ps1 を保存</button>
+        <button class="btn" id="dl-server-bat">Teamsナレッジを開く.bat を保存</button>
+        <span class="muted small" id="srv-note"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. 抽出ツールの準備（初回だけ。チャネルはこちら）</h2>
       <p class="small muted">下のリンクをブックマークバーへドラッグして登録し、Teams Web（Chrome）で会話を開いた状態でクリックします。ブックマークレットが使えない場合は「コードをコピー」して DevTools のコンソールに貼り付けます。</p>
       <div class="row">
         <a class="bm" id="bm-extractor" href="#">Teams抽出</a>
@@ -183,6 +208,9 @@ const RULES_VERSION = 'rules-1';
 // 「N件の返信」の N の意味。'hidden' = 隠れている件数（期待値 = N + 見えていた返信数）、'total' = 返信の総数。T2 の確認で決める
 const COLLAPSED_MEANS = 'hidden';
 const TYPES = { channel: 'チャネル', group: 'グループ', '1on1': '1対1', meeting: '会議', unknown: '不明' };
+const SRC_NAME = { dom: 'DOM', paste: '貼り付け', graph: 'Graph' };
+const STOP_NAME = { delta: '差分' };
+const EXCLUDED_NAME = { system: 'システム', deleted: '削除' };
 const ROLES = { PM: 'PM', PL: 'PL', other: 'その他' };
 const LEVEL_NAME = { gap: '欠け', quality: '品質', info: '情報' };
 const WARN_LEVEL = {
@@ -268,6 +296,15 @@ function download(filename, text, type) {
   const blob = new Blob([text], { type: type || 'application/json;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+// バイト列をそのまま保存する（BOM・改行を変えない）
+function downloadBytes(filename, bytes) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
   a.download = filename;
   document.body.appendChild(a);
   a.click();
@@ -474,6 +511,31 @@ function messagesFromPaste(raw) {
   return { msgs, warns };
 }
 
+// Graph の本文（HTML）→ 文字。DOMParser の文書は画像もスクリプトも動かない。innerHTML は使わない
+function htmlToText(html) {
+  if (!html) return '';
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  for (const br of doc.body.querySelectorAll('br')) br.replaceWith('\n');
+  for (const el of doc.body.querySelectorAll('p, div, li')) el.append('\n');
+  return doc.body.textContent.replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// graph の raw（messages は Graph の chatMessage のまま）→ RawMessage[]
+function messagesFromGraph(raw) {
+  const msgs = raw.messages.map((m) => {
+    const html = m.body && m.body.content;
+    return {
+      id: String(m.id), idSource: 'graph', replyTo: m.replyToId || null,
+      author: (m.from && ((m.from.user && m.from.user.displayName) || (m.from.application && m.from.application.displayName))) || '',
+      timeAttr: m.createdDateTime || null, timeText: null,
+      text: m.body && m.body.contentType === 'text' ? String(html || '') : htmlToText(html),
+      mentions: (m.mentions || []).map((x) => (x.mentioned && x.mentioned.user && x.mentioned.user.displayName) || x.mentionText).filter(Boolean),
+      flags: { edited: !!m.lastEditedDateTime, deleted: !!m.deletedDateTime, system: m.messageType !== 'message' },
+      version: m.lastModifiedDateTime || null,
+    };
+  });
+  return { msgs, warns: [] };
+}
+
 // ===== 正規化と統合 =====
 function normalize(raws, settings) {
   const files = [...raws].map((r) => r.file).sort((a, b) => (a.fileId < b.fileId ? -1 : a.fileId > b.fileId ? 1 : 0));
@@ -490,6 +552,7 @@ function normalize(raws, settings) {
 
   const records = [];
   const sources = [];
+  const atByKey = new Map();   // 会話キー + 取得元 + messageId → 日時（取り込み元ごとの期間に使う）
   for (const conv of convs.values()) {
     const ov = settings.conversations[conv.key] || {};
     const byExtracted = [...conv.files].sort((a, b) => Date.parse(b.meta.extractedAt) - Date.parse(a.meta.extractedAt));
@@ -498,36 +561,47 @@ function normalize(raws, settings) {
     const convType = ov.type || (byExtracted.find((f) => f.meta.conversationType && f.meta.conversationType !== 'unknown') || mainLatest).meta.conversationType || 'unknown';
 
     const srcKinds = new Set(conv.files.map((f) => f.meta.source));
-    if (srcKinds.has('dom') && srcKinds.has('paste')) {
-      warn('mixed_sources', conv.key, null, `「${convName}」に DOM 抽出と貼り付けの両方がある（統合していないため二重に数えている可能性）`);
+    if (srcKinds.size > 1) {
+      warn('mixed_sources', conv.key, null, srcKinds.size === 2 && srcKinds.has('dom') && srcKinds.has('paste')
+        ? `「${convName}」に DOM 抽出と貼り付けの両方がある（統合していないため二重に数えている可能性）`
+        : `「${convName}」は取得元が混ざっている（${[...srcKinds].map((x) => SRC_NAME[x] || x).join('・')}）。取得元をまたいだ重複は統合していない`);
     }
 
-    // メッセージの統合（キー = 会話キー + messageId。新しい抽出を採る）
+    // メッセージの統合（キー = 取得元 + messageId。取得元をまたいでは統合しない。新しい版を採る）
+    const mk = (src, id) => `${src}\u0000${id}`;
     for (const f of conv.files) {
       let msgs;
       if (f.meta.source === 'paste') {
         const p = messagesFromPaste(f);
         msgs = p.msgs;
         for (const w of p.warns) warn(w.code, conv.key, { fileId: f.fileId, messageId: w.messageId }, w.detail);
+      } else if (f.meta.source === 'graph') {
+        msgs = messagesFromGraph(f).msgs;
       } else {
         msgs = f.messages || [];
       }
       const times = [];
       for (const m of msgs) {
-        const prev = conv.merged.get(m.id);
+        const k = mk(f.meta.source, m.id);
+        const prev = conv.merged.get(k);
         if (prev) {
-          const newer = Date.parse(f.meta.extractedAt) > Date.parse(prev.file.meta.extractedAt);
-          warn('duplicate_id', conv.key, { fileId: (newer ? f : prev.file).fileId, messageId: m.id }, `${prev.file.fileId} と ${f.fileId} にあった同じメッセージを統合（新しい抽出を採用）`);
-          if (newer) conv.merged.set(m.id, { msg: m, file: f });
+          // 両方に版（Graph の lastModifiedDateTime）があればそれで、無ければ抽出日時で比べる。同じなら先に読んだ方を残す
+          const vNew = Date.parse(m.version), vOld = Date.parse(prev.msg.version);
+          const newer = !Number.isNaN(vNew) && !Number.isNaN(vOld) ? vNew > vOld : Date.parse(f.meta.extractedAt) > Date.parse(prev.file.meta.extractedAt);
+          // Graph の全件と差分の重なりは想定どおりなので記録しない
+          if (!(f.meta.source === 'graph' && prev.file.meta.source === 'graph')) {
+            warn('duplicate_id', conv.key, { fileId: (newer ? f : prev.file).fileId, messageId: m.id }, `${prev.file.fileId} と ${f.fileId} にあった同じメッセージを統合（新しい抽出を採用）`);
+          }
+          if (newer) conv.merged.set(k, { msg: m, file: f });
         } else {
-          conv.merged.set(m.id, { msg: m, file: f });
+          conv.merged.set(k, { msg: m, file: f });
         }
       }
       sources.push({
         fileId: f.fileId, conversationKey: conv.key, conversationName: f.meta.conversationName,
         conversationType: f.meta.conversationType, source: f.meta.source, view: f.meta.view || 'main',
         reachedTop: f.meta.reachedTop, stopReason: f.meta.stopReason, messageCount: msgs.length,
-        oldest: null, newest: null, _times: times, _msgs: msgs,
+        oldest: null, newest: null, _times: times, _msgs: msgs, _src: f.meta.source,
       });
     }
 
@@ -543,7 +617,11 @@ function normalize(raws, settings) {
 
     // レコード化
     const convRecords = [];
-    for (const [mid, { msg, file }] of conv.merged) {
+    const recSrc = new Map();   // レコード → 取得元（返信の親を同じ取得元の中で探すため）
+    const idCount = new Map();
+    for (const { msg } of conv.merged.values()) idCount.set(msg.id, (idCount.get(msg.id) || 0) + 1);
+    for (const [k, { msg, file }] of conv.merged) {
+      const mid = msg.id;
       let at = null, precision = 'none';
       if (msg.timeAttr && !Number.isNaN(Date.parse(msg.timeAttr))) { at = msg.timeAttr; precision = 'exact'; }
       else {
@@ -554,8 +632,9 @@ function normalize(raws, settings) {
       }
       const authorRaw = msg.author || '';
       const author = settings.aliases[authorRaw] || authorRaw;
-      convRecords.push({
-        id: `${conv.key}:${mid}`,
+      // 取得元の違う同じ ID が並ぶときだけ、レコード id に取得元を付けて分ける
+      const rec = {
+        id: `${conv.key}:${mid}${idCount.get(mid) > 1 ? `#${file.meta.source}` : ''}`,
         raw_ref: { fileId: file.fileId, messageId: mid },
         conversationKey: conv.key, conversation: convName, conversationType: convType,
         threadId: msg.replyTo || mid, replyTo: msg.replyTo || null,
@@ -563,12 +642,15 @@ function normalize(raws, settings) {
         author, authorRaw, role: settings.people[author] || 'other',
         text: msg.text || '', mentions: msg.mentions || [],
         flags: msg.flags || { edited: false, deleted: false, system: false },
-      });
+      };
+      convRecords.push(rec);
+      recSrc.set(rec, file.meta.source);
+      atByKey.set(`${conv.key}\u0000${k}`, at);
     }
 
     // 孤立した返信
     for (const r of convRecords) {
-      if (r.replyTo && !conv.merged.has(r.replyTo)) {
+      if (r.replyTo && !conv.merged.has(mk(recSrc.get(r), r.replyTo))) {
         if (convTop === true) warn('orphan_reply', conv.key, r.raw_ref, `返信の親（${r.replyTo}）が見つからない`);
         else warn('orphan_reply_partial', conv.key, r.raw_ref, `返信の親（${r.replyTo}）が見つからない（取得範囲の外の可能性）`);
       }
@@ -576,16 +658,18 @@ function normalize(raws, settings) {
 
     // 折りたたまれた返信の解消
     const expected = new Map();
+    const parentSrc = new Map();
     for (const f of conv.files) for (const c of f.meta.collapsed || []) {
       const exp = COLLAPSED_MEANS === 'hidden' ? c.shownCount + c.visibleReplies : c.shownCount;
       expected.set(c.parentId, Math.max(expected.get(c.parentId) || 0, exp));
+      parentSrc.set(c.parentId, f.meta.source);
     }
     conv.unresolved = 0;
     for (const [parentId, exp] of [...expected].sort()) {
       const got = convRecords.filter((r) => r.replyTo === parentId).length;
       if (got < exp) {
         conv.unresolved++;
-        warn('collapsed_replies', conv.key, { fileId: conv.merged.get(parentId)?.file.fileId || conv.files[0].fileId, messageId: parentId }, `返信が ${exp - got} 件足りない（期待 ${exp} 件・取得 ${got} 件）。スレッドを開いて再抽出すると補えます`);
+        warn('collapsed_replies', conv.key, { fileId: conv.merged.get(mk(parentSrc.get(parentId), parentId))?.file.fileId || conv.files[0].fileId, messageId: parentId }, `返信が ${exp - got} 件足りない（期待 ${exp} 件・取得 ${got} 件）。スレッドを開いて再抽出すると補えます`);
       }
     }
     records.push(...convRecords);
@@ -603,12 +687,11 @@ function normalize(raws, settings) {
     || cmp(a.raw_ref?.messageId || '', b.raw_ref?.messageId || '') || cmp(a.detail, b.detail));
 
   // 取り込み元ごとの期間（その raw に含まれるメッセージの範囲）
-  const atById = new Map(records.map((r) => [r.id, r.at]));
   for (const src of sources) {
-    const ts = src._msgs.map((m) => atById.get(`${src.conversationKey}:${m.id}`)).filter(Boolean).sort((a, b) => timeOf(a) - timeOf(b));
+    const ts = src._msgs.map((m) => atByKey.get(`${src.conversationKey}\u0000${src._src}\u0000${m.id}`)).filter(Boolean).sort((a, b) => timeOf(a) - timeOf(b));
     src.oldest = ts[0] || null;
     src.newest = ts[ts.length - 1] || null;
-    delete src._times; delete src._msgs;
+    delete src._times; delete src._msgs; delete src._src;
   }
   sources.sort((a, b) => cmp(a.fileId, b.fileId));
 
@@ -676,21 +759,29 @@ function deadlinesOf(text, at) {
   return out;
 }
 function analyze(norm) {
-  const items = norm.records.map((r) => ({ recordId: r.id, categories: classify(r.text), deadlines: deadlinesOf(r.text, r.at) }));
+  // システムメッセージと削除済みは分類しない（未分類にも数えない）
+  const excludedOf = (r) => (r.flags?.system ? 'system' : r.flags?.deleted ? 'deleted' : null);
+  const items = norm.records.map((r) => {
+    const ex = excludedOf(r);
+    return ex ? { recordId: r.id, categories: [], deadlines: [], excluded: ex } : { recordId: r.id, categories: classify(r.text), deadlines: deadlinesOf(r.text, r.at) };
+  });
   const byCategory = Object.fromEntries(CAT_KEYS.map((k) => [k, 0]));
   const byRole = { PM: 0, PL: 0, other: 0 };
+  const excluded = { system: 0, deleted: 0 };
   for (const [i, it] of items.entries()) {
+    if (it.excluded) { excluded[it.excluded]++; continue; }
     if (!it.categories.length) byCategory.unclassified++;
     for (const c of it.categories) byCategory[c.key]++;
     byRole[norm.records[i].role]++;
   }
+  const base = items.length - excluded.system - excluded.deleted;   // 分類の母数
   return {
     schema: 'teams-analysis/1',
     generatedAt: new Date().toISOString(),
     rulesVersion: RULES_VERSION,
     normalizedRef: { settingsHash: norm.settingsHash, recordCount: norm.records.length, contentHash: fnv1a(stable(norm.records)) },
     items,
-    summary: { byCategory, byRole, unclassifiedRatio: items.length ? +(byCategory.unclassified / items.length).toFixed(4) : 0 },
+    summary: { byCategory, byRole, excluded, classifiedBase: base, unclassifiedRatio: base ? +(byCategory.unclassified / base).toFixed(4) : 0 },
   };
 }
 
@@ -714,6 +805,10 @@ function validateRaw(j) {
   if (!j || j.schema !== 'teams-raw/1') return 'schema が teams-raw/1 ではない';
   if (!j.fileId || !j.meta || !j.meta.conversationKey) return 'fileId か meta.conversationKey が無い';
   if (j.meta.source === 'paste' ? typeof j.pastedText !== 'string' : !Array.isArray(j.messages)) return 'messages（または pastedText）が無い';
+  if (j.meta.source === 'graph') {
+    const i = j.messages.findIndex((m) => !m || m.id == null || typeof m.createdDateTime !== 'string');
+    if (i >= 0) return `Graph のメッセージ（${i + 1} 件目）に id か createdDateTime（文字列）が無い`;
+  }
   return null;
 }
 function addRaw(name, text) {
@@ -794,7 +889,9 @@ function alertBox(msg) {
 }
 
 // ===== 描画 =====
-const TABS = [['import', '取り込み'], ['settings', '設定'], ['list', '一覧'], ['trend', '傾向'], ['deadline', '期限'], ['export', '出力']];
+// 取得タブは 127.0.0.1 の取得サーバーから開いたときだけ出す（file:// や公開 URL では出さない）
+const ON_FETCH_SERVER = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+const TABS = [...(ON_FETCH_SERVER ? [['fetch', '取得']] : []), ['import', '取り込み'], ['settings', '設定'], ['list', '一覧'], ['trend', '傾向'], ['deadline', '期限'], ['export', '出力']];
 function renderTabs() {
   const nav = document.getElementById('tabs');
   nav.replaceChildren(...TABS.map(([k, label]) => h('button', {
@@ -817,6 +914,7 @@ function gapInfo() {
 function renderAll() {
   state._idx = new Map((state.analysis?.items || []).map((it, i) => [it.recordId, i]));
   renderTabs();
+  renderFetch();
   renderImport();
   renderSettings();
   renderList();
@@ -841,12 +939,12 @@ function renderImport() {
         h('td', { class: 'small' }, raw ? raw.name : s.fileId),
         h('td', null, s.conversationName),
         h('td', null, TYPES[s.conversationType] || s.conversationType),
-        h('td', null, s.source === 'paste' ? '貼り付け' : 'DOM'),
+        h('td', null, SRC_NAME[s.source] || s.source),
         h('td', null, s.view === 'thread' ? 'スレッド' : 'メイン'),
         h('td', { class: 'num' }, s.messageCount),
         h('td', { class: 'small' }, s.oldest ? `${fmtAt(s.oldest)} 〜 ${fmtAt(s.newest)}` : '—'),
-        h('td', null, s.reachedTop === true ? '○' : s.reachedTop === false ? h('span', { style: 'color:var(--gap);font-weight:600' }, '× 未到達') : '範囲不明'),
-        h('td', null, s.stopReason));
+        h('td', null, s.reachedTop === true ? '○' : s.stopReason === 'delta' ? h('span', { style: 'color:var(--gap);font-weight:600' }, '× 差分のみ') : s.reachedTop === false ? h('span', { style: 'color:var(--gap);font-weight:600' }, '× 未到達') : '範囲不明'),
+        h('td', null, STOP_NAME[s.stopReason] || s.stopReason));
     })));
   const counts = {};
   for (const w of n.warnings) { counts[w.level] ??= {}; counts[w.level][w.code] = (counts[w.level][w.code] || 0) + 1; }
@@ -928,7 +1026,7 @@ function msgView(r, isReply, note) {
     h('div', { class: 'meta' },
       h('b', null, r.author || '（作者不明）'), r.role !== 'other' ? h('span', { class: `role ${r.role}` }, r.role) : null,
       `　${fmtAt(r.at)}${r.atPrecision === 'relative' ? '（相対）' : r.atPrecision === 'date' ? '（日付のみ）' : ''}　${r.conversation}　`,
-      ...(it.categories.length ? it.categories.map((c) => h('span', { class: 'badge', style: `background:${catColor(c.key)}`, title: `根拠: ${c.matched.join('、')}` }, CAT_NAME[c.key])) : [h('span', { class: 'badge', style: `background:${catColor('unclassified')}` }, '未分類')]),
+      ...(it.excluded ? [h('span', { class: 'badge', style: 'background:var(--muted)' }, `除外（${EXCLUDED_NAME[it.excluded]}）`)] : it.categories.length ? it.categories.map((c) => h('span', { class: 'badge', style: `background:${catColor(c.key)}`, title: `根拠: ${c.matched.join('、')}` }, CAT_NAME[c.key])) : [h('span', { class: 'badge', style: `background:${catColor('unclassified')}` }, '未分類')]),
       note ? h('span', { class: 'small' }, ` ${note}`) : null),
     h('div', { class: 'text' }, ...highlight(r.text)));
 }
@@ -936,7 +1034,7 @@ function passFilter(r) {
   const it = itemOf(r.id);
   if (filt.person && r.author !== filt.person) return false;
   if (filt.role && (filt.role === 'PMPL' ? r.role === 'other' : r.role !== filt.role)) return false;
-  if (filt.cat && (filt.cat === 'unclassified' ? it.categories.length : !it.categories.some((c) => c.key === filt.cat))) return false;
+  if (filt.cat && (filt.cat === 'unclassified' ? (it.excluded || it.categories.length) : !it.categories.some((c) => c.key === filt.cat))) return false;
   if (filt.conv && r.conversationKey !== filt.conv) return false;
   return true;
 }
@@ -1007,7 +1105,7 @@ function renderTrend() {
   const heatBox = document.getElementById('trend-heat');
   document.getElementById('trend-legend').replaceChildren(...CAT_KEYS.map((k) => h('span', { style: `--c:${catColor(k)}` }, CAT_NAME[k])));
   if (!n) { barsBox.replaceChildren(); heatBox.replaceChildren(); document.getElementById('trend-excluded').textContent = ''; document.getElementById('heat-excluded').textContent = ''; return; }
-  const pmpl = n.records.filter((r) => r.role !== 'other');
+  const pmpl = n.records.filter((r) => r.role !== 'other' && !itemOf(r.id).excluded);   // 除外（システム・削除）は傾向に入れない
   const usable = pmpl.filter((r) => r.at && CHART_PREC.has(r.atPrecision));
   const weekly = pmpl.filter((r) => r.at);   // 週の集計は日付が分かれば使える
   // 週ごとの積み上げ
@@ -1131,14 +1229,15 @@ function reportMd() {
     const recs = n.records.filter((r) => r.conversationKey === c.key);
     const ts = recs.map((r) => r.at).filter(Boolean).sort((x, y) => timeOf(x) - timeOf(y));
     const srcs = n.sources.filter((x) => x.conversationKey === c.key);
-    L.push(`| ${c.name} | ${TYPES[recs[0]?.conversationType] || '不明'} | ${recs.length} | ${ts.length ? `${fmtAt(ts[0])} 〜 ${fmtAt(ts[ts.length - 1])}` : '—'} | ${c.reachedTop === true ? 'はい' : c.reachedTop === false ? '**いいえ**' : '範囲不明（貼り付け）'} | ${[...new Set(srcs.map((x) => x.stopReason))].join('・')} | ${c.unresolvedCollapsed} |`);
+    L.push(`| ${c.name} | ${TYPES[recs[0]?.conversationType] || '不明'} | ${recs.length} | ${ts.length ? `${fmtAt(ts[0])} 〜 ${fmtAt(ts[ts.length - 1])}` : '—'} | ${c.reachedTop === true ? 'はい' : c.reachedTop === false ? '**いいえ**' : '範囲不明（貼り付け）'} | ${[...new Set(srcs.map((x) => STOP_NAME[x.stopReason] || x.stopReason))].join('・')} | ${c.unresolvedCollapsed} |`);
   }
   L.push('');
   const byLv = { gap: 0, quality: 0, info: 0 }, byCode = {};
   for (const w of n.warnings) { byLv[w.level]++; byCode[w.code] = (byCode[w.code] || 0) + 1; }
   L.push(`- 警告: 欠け ${byLv.gap} 件／品質 ${byLv.quality} 件／情報 ${byLv.info} 件`);
   for (const [code, c] of Object.entries(byCode).sort()) L.push(`  - ${code}（${LEVEL_NAME[WARN_LEVEL[code]]}）: ${c} 件`);
-  L.push(`- 未分類の割合: ${(a.summary.unclassifiedRatio * 100).toFixed(1)}%（${a.summary.byCategory.unclassified} / ${n.records.length}）`);
+  L.push(`- 未分類の割合: ${(a.summary.unclassifiedRatio * 100).toFixed(1)}%（${a.summary.byCategory.unclassified} / ${a.summary.classifiedBase}）`);
+  L.push(`- 分類から外した発言: システム ${a.summary.excluded.system} 件／削除 ${a.summary.excluded.deleted} 件（未分類の割合の母数にも入れていない）`);
   L.push(`- 日時不明の発言: ${n.records.filter((r) => !r.at).length} 件`, '');
   L.push('## 渡し方の注意', '');
   L.push('- このレポートは **normalized.json（全件）と一緒に** 渡すこと。ここには PM/PL の発言しか載せていない。');
@@ -1169,7 +1268,7 @@ function reportMd() {
       const lines = [];
       const fmt = (r) => {
         const it = itemOf(r.id);
-        const cats = it.categories.length ? it.categories.map((x) => CAT_NAME[x.key]).join('・') : '未分類';
+        const cats = it.excluded ? `除外（${EXCLUDED_NAME[it.excluded]}）` : it.categories.length ? it.categories.map((x) => CAT_NAME[x.key]).join('・') : '未分類';
         return `${fmtAt(r.at)} **${r.author}**（${r.role === 'other' ? 'その他' : r.role}）［${cats}］ ${oneLine(r.text)}`;
       };
       if (root) lines.push(root.role !== 'other' ? `- ${fmt(root)}` : `- （文脈）${fmtAt(root.at)} ${root.author}: ${oneLine(root.text).slice(0, 80)}`);
@@ -1223,6 +1322,8 @@ function renderExport() {
 
 // ===== ブックマークレット（build.mjs が下の印のあいだを書き換える） =====
 const BOOKMARKLETS = /*BM-START*/{"probe":"// Teams Web の DOM の「構造だけ」を調べるスニペット。\n// 使い方: Teams Web で会話を開き、DevTools のコンソールに全文を貼って Enter（または index.html のブックマークレットを実行）。\n// 出力の約束:\n//   - 本文・名前などの文字（テキストノード）は «文字N» に置き換える\n//   - 属性の値は形だけにする（数字→9、英小文字→a、英大文字→A、日本語などその他の文字→*。同じ文字の連続は a{5} のように縮める）\n//     ただし tag 名・role・data-tid・class 名は開発用の識別子なので残す（数字だけは形にする）\n//   - URL も形だけにする\n// 結果は画面右下の枠に出る。中身を目で確かめてから「コピー」を押し、Claude に渡す。\n(() => {\n  'use strict';\n  const MAX_DEPTH = 14;\n  const MAX_CHILDREN = 12;\n\n  // 値の形: 文字の種類だけを残す\n  function shape(v) {\n    const s = String(v).replace(/[0-9]/g, '9').replace(/[a-z]/g, 'a').replace(/[A-Z]/g, 'A')\n      .replace(/[^\\x20-\\x7e]/g, '*');\n    return s.replace(/(.)\\1{2,}/g, (m, c) => `${c}{${m.length}}`);\n  }\n  // 識別子（data-tid・class）: 数字だけを形にする\n  // ユーザーIDやGUIDらしいもの（コロンや16進の長い並びを含む）は、識別子でも形だけにする\n  const ident = (v) => (/[:@]|[0-9a-f]{8}-[0-9a-f]{4}/i.test(String(v)) ? shape(v) : String(v).replace(/\\d+/g, (m) => `9{${m.length}}`));\n  const KEEP_AS_IDENT = new Set(['role', 'data-tid', 'data-testid', 'type', 'aria-level', 'aria-expanded', 'aria-setsize', 'aria-posinset', 'aria-selected', 'contenteditable', 'tabindex', 'dir']);\n\n  function attrs(el) {\n    const out = [];\n    for (const a of el.attributes) {\n      if (a.name === 'style' || a.name === 'src' || a.name === 'href' || a.name === 'srcset') continue;\n      if (a.name === 'class') {\n        const cls = a.value.split(/\\s+/).filter(Boolean).slice(0, 4).map(ident).join(' ');\n        if (cls) out.push(`class=\"${cls}\"`);\n        continue;\n      }\n      if (KEEP_AS_IDENT.has(a.name)) { out.push(`${a.name}=\"${ident(a.value)}\"`); continue; }\n      if (/^aria-label$|^title$|^alt$|^placeholder$/.test(a.name)) { out.push(`${a.name}=«文字${a.value.length}»`); continue; }\n      out.push(`${a.name}=\"${shape(a.value)}\"`);\n    }\n    return out.join(' ');\n  }\n  function sig(el) {\n    const tid = el.getAttribute('data-tid');\n    const role = el.getAttribute('role');\n    return `${el.tagName.toLowerCase()}${tid ? `[data-tid=\"${ident(tid)}\"]` : ''}${role ? `[role=\"${role}\"]` : ''}`;\n  }\n  function tree(el, depth, lines) {\n    const pad = '  '.repeat(depth);\n    if (depth > MAX_DEPTH) { lines.push(`${pad}…（深すぎるので省略）`); return; }\n    lines.push(`${pad}<${el.tagName.toLowerCase()} ${attrs(el)}>`);\n    let n = 0;\n    for (const c of el.childNodes) {\n      if (c.nodeType === 3) {\n        const t = c.textContent.trim();\n        if (t) lines.push(`${pad}  «文字${t.length}»`);\n      } else if (c.nodeType === 1) {\n        if (++n > MAX_CHILDREN) { lines.push(`${pad}  …（子要素 ${el.children.length} 個のうち ${MAX_CHILDREN} 個まで）`); break; }\n        if (c.tagName === 'SVG' || c.tagName === 'svg') { lines.push(`${pad}  <svg>`); continue; }\n        tree(c, depth + 1, lines);\n      }\n    }\n  }\n  const chain = (el, stop) => {\n    const out = [];\n    for (let p = el; p && p !== stop && out.length < 25; p = p.parentElement) out.push(sig(p));\n    return out.reverse().join(' > ');\n  };\n  // 同じ形の兄弟が3つ以上ある祖先（＝メッセージ1件の単位らしいもの）\n  function repeatedAncestor(el) {\n    for (let p = el; p && p.parentElement; p = p.parentElement) {\n      const same = [...p.parentElement.children].filter((s) => sig(s) === sig(p));\n      if (same.length >= 3 && p.parentElement.children.length >= 3) return p;\n    }\n    return null;\n  }\n\n  const docs = [document];\n  for (const f of document.querySelectorAll('iframe')) {\n    try { if (f.contentDocument) docs.push(f.contentDocument); } catch { /* 別オリジン */ }\n  }\n\n  const report = [];\n  const add = (s) => report.push(s);\n  add('# Teams DOM probe（文字は伏せてある）');\n  add(`url形: ${shape(location.host)}${shape(location.pathname)}${shape(location.search)}${shape(location.hash)}`);\n  add(`iframe: ${document.querySelectorAll('iframe').length} 個（中を読めたもの ${docs.length - 1} 個）`);\n  add(`userAgent: ${/Chrome\\/\\d+/.exec(navigator.userAgent)?.[0] || '不明'}`);\n\n  docs.forEach((doc, di) => {\n    add(`\\n## 文書 ${di}${di ? '（iframe）' : '（トップ）'}`);\n    // data-tid の集計\n    const tids = new Map();\n    for (const el of doc.querySelectorAll('[data-tid]')) {\n      const k = ident(el.getAttribute('data-tid'));\n      tids.set(k, (tids.get(k) || 0) + 1);\n    }\n    const tidList = [...tids].filter(([k]) => /message|chat|reply|replies|post|thread|author|time|body|content|list|scroll/i.test(k))\n      .sort((a, b) => b[1] - a[1]).slice(0, 60);\n    add(`data-tid（関係しそうなもの ${tidList.length} 種）:`);\n    for (const [k, n] of tidList) add(`  ${k} × ${n}`);\n\n    // time 要素\n    const times = [...doc.querySelectorAll('time')];\n    add(`\\n<time> 要素: ${times.length} 個`);\n    for (const t of times.slice(0, 3)) add(`  datetime形=\"${shape(t.getAttribute('datetime') || '')}\"  経路: ${chain(t, doc.body)}`);\n\n    // スクロール領域\n    const scrollers = [...doc.querySelectorAll('*')].filter((el) => {\n      const s = getComputedStyle(el);\n      return /(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 50 && el.clientHeight > 150;\n    }).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth).slice(0, 5);\n    add(`\\nスクロール領域（大きい順に最大5つ）:`);\n    for (const s of scrollers) add(`  ${chain(s, doc.body)}  [表示 ${s.clientHeight}px / 全体 ${s.scrollHeight}px / scrollTop ${Math.round(s.scrollTop)}]`);\n\n    // メッセージ単位らしい要素\n    const seed = times[0] || doc.querySelector('[data-tid*=\"message\" i]');\n    const unit = seed && repeatedAncestor(seed);\n    if (unit) {\n      const siblings = [...unit.parentElement.children];\n      add(`\\nメッセージ単位の候補: ${sig(unit)}（兄弟 ${siblings.length} 個）`);\n      add(`  経路: ${chain(unit, doc.body)}`);\n      const picks = [siblings[0], siblings[Math.floor(siblings.length / 2)], siblings[siblings.length - 1]].filter((v, i, a) => v && a.indexOf(v) === i);\n      picks.forEach((p, i) => {\n        add(`\\n### 候補の中身 ${i + 1}（兄弟の ${siblings.indexOf(p) + 1} 番目）`);\n        const lines = [];\n        tree(p, 0, lines);\n        add(lines.join('\\n'));\n      });\n    } else {\n      add('\\nメッセージ単位の候補: 見つからない（会話を開いた状態で実行しているか確認）');\n    }\n\n    // 返信の折りたたみ（文字は数字以外を出さない）\n    const replyBtns = [...doc.querySelectorAll('button, [role=\"button\"], a')]\n      .filter((el) => /^\\s*\\d+\\s*件の返信|返信を表示|^\\s*\\d+\\s*repl/i.test(el.innerText || ''));\n    add(`\\n「N件の返信」らしいボタン: ${replyBtns.length} 個`);\n    for (const b of replyBtns.slice(0, 3)) {\n      const label = (b.innerText || '').trim().replace(/\\d+/g, 'N').replace(/[^\\sN件の返信を表示]/g, '*');\n      add(`  文言形「${label}」  経路: ${chain(b, doc.body)}`);\n    }\n  });\n\n  add('\\n# 確認: 上に人名・本文・会話名が出ていないことを目で確かめてから渡してください。');\n  const text = report.join('\\n');\n\n  // 結果を枠に出す（会話の文字は含まない）\n  const old = document.getElementById('__teams_probe');\n  if (old) old.remove();\n  const box = document.createElement('div');\n  box.id = '__teams_probe';\n  box.style.cssText = 'position:fixed;right:12px;bottom:12px;width:560px;height:60vh;z-index:2147483647;background:#fff;color:#111;border:2px solid #444;border-radius:8px;display:flex;flex-direction:column;font:12px/1.4 monospace;box-shadow:0 4px 20px rgba(0,0,0,.3)';\n  const ta = document.createElement('textarea');\n  ta.value = text;\n  ta.readOnly = true;\n  ta.style.cssText = 'flex:1;margin:8px;font:12px/1.4 monospace;white-space:pre';\n  const bar = document.createElement('div');\n  bar.style.cssText = 'display:flex;gap:8px;padding:0 8px 8px';\n  const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'padding:4px 12px'; b.onclick = fn; bar.appendChild(b); return b; };\n  const copyBtn = mk('コピー', async () => {\n    try { await navigator.clipboard.writeText(text); } catch { ta.select(); document.execCommand('copy'); }\n    copyBtn.textContent = 'コピーしました';\n  });\n  mk('閉じる', () => box.remove());\n  box.append(ta, bar);\n  document.body.appendChild(box);\n  console.log(text);\n})();\n"}/*BM-END*/;
+// 取得サーバーの一式（build.mjs が fetcher/ から base64 で埋め込む。手で直さない）
+const SERVER_FILES = /*SRV-START*/{"server.ps1":"77u/IyBUZWFtcyDjga7jg4Hjg6Pjg4Pjg4jjgpIgTWljcm9zb2Z0IEdyYXBoIOOBi+OCieiqreOBv+WPluOCiuOBoOOBkeOBp+WPluW+l+OBmeOCi+ODreODvOOCq+ODq+OCteODvOODkOODvO+8iFdpbmRvd3MgUG93ZXJTaGVsbCA1LjHvvInjgIINCiMgMTI3LjAuMC4xIOOBoOOBkeOBp+W+heOBoeWPl+OBkeOAgeODhOODvOODq+acrOS9k++8iGluZGV4Lmh0bWzvvInjgpLphY3jgorjgIHnlLvpnaLjga7jg5zjgr/jg7PjgYvjgonpoLzjgb7jgozjgZ/jg4Hjg6Pjg4Pjg4jjgpIgZGF0YS9yYXcvIOOBq+S/neWtmOOBmeOCi+OAgg0KIw0KIyDkvb/jgYTmlrk6IFRlYW1z44OK44Os44OD44K444KS6ZaL44GPLmJhdCDjgpLjg4Djg5bjg6vjgq/jg6rjg4Pjgq/vvIhwb3dlcnNoZWxsIC1FeGVjdXRpb25Qb2xpY3kgQnlwYXNzIC1GaWxlIHNlcnZlci5wczHvvIkNCiMgICAtTW9jayAgICAgICBHcmFwaCDjgpLlkbzjgbDjgZogZmV0Y2hlci9tb2NrLyDjga7jg4Djg5/jg7zjgpLov5TjgZnvvIjjg4bjgrnjg4jjg7vjg4fjg6LnlKjjgILjgrXjgqTjg7PjgqTjg7PjgZfjgarjgYTvvIkNCiMgICAtTm9Ccm93c2VyICDjg5bjg6njgqbjgrbjgpLplovjgYvjgarjgYTvvIjjg4bjgrnjg4jnlKjvvIkgICAtUG9ydCDlvoXjgaHlj5fjgZHjgovjg53jg7zjg4jvvIjml6LlrpogODc3MO+8iQ0KIyAgIC1EYXRhRGlyICAgIOS/neWtmOWFiO+8iOaXouWumuOBr+ODhOODvOODq+acrOS9k+OBqOWQjOOBmOODleOCqeODq+ODgOOBriBkYXRh77yJICAgLUtleUZpbGUg5ZCI6KiA6JGJ44KS5pu444GN5Ye644GZ44OV44Kh44Kk44Or77yI44OG44K544OI55So77yJDQojDQojIOWkluOBuOWHuuOCi+OBruOBryBNaWNyb3NvZnQg44Gu44K144Kk44Oz44Kk44Oz44GoIGdyYXBoLm1pY3Jvc29mdC5jb20g44G444GuIEdFVCDjgaDjgZHvvIjmqKnpmZDjga8gQ2hhdC5SZWFk44O7VXNlci5SZWFk77yJ44CCDQojIOeUu+mdouOBi+OCieOBruimgeaxguOBr+OAgUhvc3Tjg7vlkIjoqIDokYnvvIjotbfli5XjgZTjgajjga7kubHmlbDvvInjg7tQT1NUIOOBriBPcmlnaW4g44KS56K644GL44KB44CB6YCa44KJ44Gq44GR44KM44GwIDQwM+OAgg0KcGFyYW0oDQogICAgW3N3aXRjaF0kTW9jaywNCiAgICBbc3dpdGNoXSROb0Jyb3dzZXIsDQogICAgW2ludF0kUG9ydCA9IDg3NzAsDQogICAgW3N0cmluZ10kRGF0YURpciA9ICcnLA0KICAgIFtzdHJpbmddJEtleUZpbGUgPSAnJw0KKQ0KJEVycm9yQWN0aW9uUHJlZmVyZW5jZSA9ICdTdG9wJw0KIyDjg4Tjg7zjg6vmnKzkvZPjga7loLTmiYDjgILikaAg5ZCM44GY44OV44Kp44Or44OA44GuIHRlYW1zLWtub3dsZWRnZS10b29sLmh0bWzvvIjnlLvpnaLjgYvjgonjg4Djgqbjg7Pjg63jg7zjg4njgZfjgaYgMSDjgaTjga7jg5Xjgqnjg6vjg4DjgavkuKbjgbnjgZ/lvaLvvIkNCiMg4pGhIOODquODneOCuOODiOODquOBrumFjee9ru+8iGZldGNoZXJcIOOBriAxIOOBpOS4iuOBriBpbmRleC5odG1s77yJ44CC5ZCM44GY44OV44Kp44Or44OA44GuIGluZGV4Lmh0bWwg44Gv6KaL44Gq44GE77yI54Sh6Zai5L+C44Gq44KC44Gu44KS6YWN44KJ44Gq44GE44Gf44KB77yJ44CCDQojIOKRoSDjga/oh6rliIbjga7jg5Xjgqnjg6vjg4DlkI3jgYwgZmV0Y2hlciDjga7jgajjgY3jgaDjgZHopovjgovvvIjjg4Djgqbjg7Pjg63jg7zjg4njg5Xjgqnjg6vjg4Djgarjganjgavnva7jgYTjgZ/jgajjgY3jgIHjgZ3jga7opqrjga4gaW5kZXguaHRtbCDjgpLmi77jgo/jgarjgYTvvIkNCiRSb290ID0gJG51bGwNCiRIdG1sID0gSm9pbi1QYXRoICRQU1NjcmlwdFJvb3QgJ3RlYW1zLWtub3dsZWRnZS10b29sLmh0bWwnDQppZiAoVGVzdC1QYXRoIC1MaXRlcmFsUGF0aCAkSHRtbCAtUGF0aFR5cGUgTGVhZikgeyAkUm9vdCA9ICRQU1NjcmlwdFJvb3QgfQ0KZWxzZWlmICgoU3BsaXQtUGF0aCAtTGVhZiAkUFNTY3JpcHRSb290KSAtZXEgJ2ZldGNoZXInIC1hbmQgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggKEpvaW4tUGF0aCAoU3BsaXQtUGF0aCAtUGFyZW50ICRQU1NjcmlwdFJvb3QpICdpbmRleC5odG1sJykgLVBhdGhUeXBlIExlYWYpKSB7DQogICAgJFJvb3QgPSBTcGxpdC1QYXRoIC1QYXJlbnQgJFBTU2NyaXB0Um9vdA0KICAgICRIdG1sID0gSm9pbi1QYXRoICRSb290ICdpbmRleC5odG1sJw0KfQ0KaWYgKC1ub3QgJFJvb3QpIHsNCiAgICBXcml0ZS1Ib3N0ICfjg4Tjg7zjg6vmnKzkvZPjgYzopovjgaTjgYvjgorjgb7jgZvjgpPjgIInIC1Gb3JlZ3JvdW5kQ29sb3IgUmVkDQogICAgV3JpdGUtSG9zdCAoJ3NlcnZlci5wczEg44Go5ZCM44GY44OV44Kp44Or44OA77yIezB977yJ44GrIHRlYW1zLWtub3dsZWRnZS10b29sLmh0bWwg44KS572u44GE44Gm44GP44Gg44GV44GE44CCJyAtZiAkUFNTY3JpcHRSb290KSAtRm9yZWdyb3VuZENvbG9yIFllbGxvdw0KICAgIFdyaXRlLUhvc3QgJ+WQjeWJjeOBqyAoMSkg44Gq44Gp44GM5LuY44GE44Gm44GE44Gf44KJ44CBdGVhbXMta25vd2xlZGdlLXRvb2wuaHRtbCDjgavnm7TjgZfjgabjgY/jgaDjgZXjgYTjgIInIC1Gb3JlZ3JvdW5kQ29sb3IgWWVsbG93DQogICAgZXhpdCAxDQp9DQokTW9ja0RpciA9IEpvaW4tUGF0aCAkUFNTY3JpcHRSb290ICdtb2NrJw0KaWYgKC1ub3QgJERhdGFEaXIpIHsgJERhdGFEaXIgPSBKb2luLVBhdGggJFJvb3QgJ2RhdGEnIH0NCiRSYXdEaXIgPSBKb2luLVBhdGggJERhdGFEaXIgJ3JhdycNCiRTdGF0ZVBhdGggPSBKb2luLVBhdGggJERhdGFEaXIgJ3N0YXRlLmpzb24nDQokVXRmOCA9IE5ldy1PYmplY3QgU3lzdGVtLlRleHQuVVRGOEVuY29kaW5nICRmYWxzZQ0KJE9yaWdpbiA9ICdodHRwOi8vMTI3LjAuMC4xOicgKyAkUG9ydA0KJE1heEhlYWRlckJ5dGVzID0gMzI3NjggICAgIyAxMjcuMC4wLjEg44Gu44G744GL44Gu44OE44O844Or44GuIENvb2tpZSDjgoLkuZfjgaPjgabjgY/jgovjga7jgafkvZnoo5XjgpLmjIHjgZ/jgZvjgosNCiRNYXhCb2R5Qnl0ZXMgPSA0MDk2DQokSGVhZGVyRGVhZGxpbmVNcyA9IDIwMDAgICAjIOOChuOBo+OBj+OCiumAgeOCi+aOpee2muOBp+W+jOOCjeOBruimgeaxguOBjOOBteOBleOBjOOCjOOBquOBhOOCiOOBhuefreOBj+OBmeOCiw0KJE1heFJldHJ5ID0gNQ0KJE92ZXJsYXBNaW51dGVzID0gMiAgICAgICAgIyDmrKHjga7lt67liIbjga7ln7rmupbjgpLjgIHlj5blvpfjgpLlp4vjgoHjgZ/mmYLliLvjgojjgorliY3jgavmipHjgYjjgovluYXvvIjlj5blvpfkuK3jga7nt6jpm4bjg7vmmYLoqIjjga7jgZrjgozjgpLlj5bjgorjgZPjgbzjgZXjgarjgYTvvIkNCg0KZnVuY3Rpb24gR2V0LVNob3J0KFtzdHJpbmddJHMsIFtpbnRdJG4pIHsNCiAgICAkcyA9IChbc3RyaW5nXSRzKSAtcmVwbGFjZSAnXHMrJywgJyAnDQogICAgaWYgKCRzLkxlbmd0aCAtZ3QgJG4pIHsgcmV0dXJuICRzLlN1YnN0cmluZygwLCAkbikgKyAn4oCmJyB9DQogICAgcmV0dXJuICRzDQp9DQojIOS8muipseWQjeOBquOBqeWkluOBi+OCieadpeOBn+aWh+Wtl+WIl+OCguWHuuOBmeOBruOBp+OAgeWItuW+oeaWh+Wtl++8iOerr+acq+OBruWItuW+oeOCt+ODvOOCseODs+OCue+8ieOBryA/IOOBq+OBl+OBpuWHuuOBmQ0KZnVuY3Rpb24gV3JpdGUtTG9nKFtzdHJpbmddJG1zZywgW3N0cmluZ10kY29sb3IgPSAnR3JheScpIHsgV3JpdGUtSG9zdCAoJ3swfSAgezF9JyAtZiAoR2V0LURhdGUpLlRvU3RyaW5nKCdISDptbTpzcycpLCAoJG1zZyAtcmVwbGFjZSAnW1x4MDAtXHgxRlx4N0YtXHg5Rl0nLCAnPycpKSAtRm9yZWdyb3VuZENvbG9yICRjb2xvciB9DQpmdW5jdGlvbiBHZXQtVXRjTm93IHsgcmV0dXJuIChHZXQtRGF0ZSkuVG9Vbml2ZXJzYWxUaW1lKCkuVG9TdHJpbmcoJ3l5eXktTU0tZGRUSEg6bW06c3MuZmZmWicpIH0NCmZ1bmN0aW9uIEdldC1Mb2NhbElzbyB7IHJldHVybiAoR2V0LURhdGUpLlRvU3RyaW5nKCd5eXl5LU1NLWRkVEhIOm1tOnNzenp6JykgfQ0KZnVuY3Rpb24gR2V0LUZudihbc3RyaW5nXSRzKSB7DQogICAgJGggPSBbdWludDY0XTIxNjYxMzYyNjENCiAgICBmb3JlYWNoICgkYiBpbiBbVGV4dC5FbmNvZGluZ106OlVURjguR2V0Qnl0ZXMoJHMpKSB7ICRoID0gKCgkaCAtYnhvciBbdWludDY0XSRiKSAqIDE2Nzc3NjE5KSAlIDQyOTQ5NjcyOTYgfQ0KICAgIHJldHVybiAoW3VpbnQzMl0kaCkuVG9TdHJpbmcoJ3g4JykNCn0NCmZ1bmN0aW9uIFdyaXRlLVRleHRBdG9taWMoW3N0cmluZ10kcGF0aCwgW3N0cmluZ10kdGV4dCkgew0KICAgICMg5LiA5pmC5ZCN44Gn5pu444GE44Gm44GL44KJ572u44GN5o+b44GI44KL77yI6YCU5Lit44Gn56qT44KS6ZaJ44GY44Gm44KC44CB5pu444GN44GL44GR44GM5q2j5byP44Gq5ZCN5YmN44Gn5q6L44KJ44Gq44GE77yJDQogICAgJHRtcCA9ICRwYXRoICsgJy50bXAnDQogICAgW0lPLkZpbGVdOjpXcml0ZUFsbFRleHQoJHRtcCwgJHRleHQsICRVdGY4KQ0KICAgICMgTW92ZS1JdGVtIC1Gb3JjZSDjga/jgIzmtojjgZfjgabjgYvjgonnp7vjgZnjgI3jga7jgafjgIHjgZ3jga7plpPjgafokL3jgaHjgovjgajlhYPjga7jg5XjgqHjgqTjg6vjgYznhKHjgY/jgarjgovjgILml6LlrZjjgYzjgYLjgozjgbAgUmVwbGFjZSDjgafnva7jgY3mj5vjgYjjgosNCiAgICAjIOaOp+OBiOOBr+S9nOOCieOBquOBhOOAgiRudWxsIOOCkua4oeOBmeOBqOepuuaWh+Wtl+OBq+WkieOCj+OBo+OBpuS+i+WkluOBq+OBquOCi+OBruOBpyBbTnVsbFN0cmluZ106OlZhbHVlIOOCkua4oeOBmQ0KICAgIGlmIChbSU8uRmlsZV06OkV4aXN0cygkcGF0aCkpIHsgW0lPLkZpbGVdOjpSZXBsYWNlKCR0bXAsICRwYXRoLCBbTnVsbFN0cmluZ106OlZhbHVlKSB9IGVsc2UgeyBbSU8uRmlsZV06Ok1vdmUoJHRtcCwgJHBhdGgpIH0NCn0NCg0KIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIEdyYXBo77yI5paH5a2X5YiX44Gu44G+44G+5Y+X44GR5Y+W44KL77yJDQojIOaXouWumuOBruODj+ODg+OCt+ODpeODhuODvOODluODq+OBp+WPl+OBkeOCi+OBqOaXpeaZguOBjCBEYXRlVGltZSDjgavjgarjgorjgIE1LjEg44GuIENvbnZlcnRUby1Kc29uIOOBpyAvRGF0ZSjigKYpLyDjgavljJbjgZHjgovjgIINCiMgLU91dHB1dFR5cGUgSnNvbiDjgafmloflrZfliJfjga7jgb7jgb7lj5fjgZHjgIE1LjEg44GuIENvbnZlcnRGcm9tLUpzb24g44Gn6Kqt44KA77yINS4xIOOBryBJU08g44Gu5paH5a2X5YiX44KS5paH5a2X5YiX44Gu44G+44G+5q6L44GZ77yJDQokTW9ja0hpdHMgPSBAe30NCmZ1bmN0aW9uIEdldC1Nb2NrSnNvbihbc3RyaW5nXSR1cmkpIHsNCiAgICBpZiAoJHVyaSAtbWF0Y2ggJ152MVwuMC9tZVw/JykgeyByZXR1cm4gW0lPLkZpbGVdOjpSZWFkQWxsVGV4dCgoSm9pbi1QYXRoICRNb2NrRGlyICdtZS5qc29uJyksICRVdGY4KSB9DQogICAgaWYgKCR1cmkgLW1hdGNoICdedjFcLjAvbWUvY2hhdHMnKSB7IHJldHVybiBbSU8uRmlsZV06OlJlYWRBbGxUZXh0KChKb2luLVBhdGggJE1vY2tEaXIgJ2NoYXRzLmpzb24nKSwgJFV0ZjgpIH0NCiAgICAkcGFnZSA9ICdwMScNCiAgICBpZiAoJHVyaSAtbWF0Y2ggJ15tb2NrOihbYS16MC05XSspOihwXGQrKSQnKSB7ICRhbGlhcyA9ICRNYXRjaGVzWzFdOyAkcGFnZSA9ICRNYXRjaGVzWzJdIH0NCiAgICBlbHNlaWYgKCR1cmkgLW1hdGNoICdedjFcLjAvY2hhdHMvMTk6bW9jay0oW2EtejAtOV0rKUBbXi9dKy9tZXNzYWdlcycpIHsgJGFsaWFzID0gJE1hdGNoZXNbMV07IGlmICgkdXJpIC1tYXRjaCAnXCRmaWx0ZXI9JykgeyAkcGFnZSA9ICdkZWx0YScgfSB9DQogICAgZWxzZSB7IHRocm93ICgnbW9jayDjgavjgarjgYQgVVJJOiAnICsgJHVyaSkgfQ0KICAgICRoaXQgPSAkYWxpYXMgKyAnOicgKyAkcGFnZQ0KICAgICRNb2NrSGl0c1skaGl0XSA9IDEgKyBbaW50XSRNb2NrSGl0c1skaGl0XQ0KICAgICRlID0gJG51bGwNCiAgICBpZiAoJGFsaWFzIC1lcSAnZmFpbCcpIHsgJGUgPSBOZXctT2JqZWN0IEV4Y2VwdGlvbiAnUmVzcG9uc2Ugc3RhdHVzIGNvZGUgZG9lcyBub3QgaW5kaWNhdGUgc3VjY2VzczogNTAwIChJbnRlcm5hbFNlcnZlckVycm9yKS4geyJlcnJvciI6eyJjb2RlIjoiSW50ZXJuYWxTZXJ2ZXJFcnJvciJ9fSc7ICRlLkRhdGFbJ3N0YXR1cyddID0gNTAwIH0NCiAgICBlbHNlaWYgKCRoaXQgLWVxICdncm91cDU6cDInIC1hbmQgJE1vY2tIaXRzWyRoaXRdIC1lcSAxKSB7ICRlID0gTmV3LU9iamVjdCBFeGNlcHRpb24gJ1Jlc3BvbnNlIHN0YXR1cyBjb2RlIGRvZXMgbm90IGluZGljYXRlIHN1Y2Nlc3M6IDQyOSAoVG9vTWFueVJlcXVlc3RzKS4nOyAkZS5EYXRhWydzdGF0dXMnXSA9IDQyOTsgJGUuRGF0YVsncmV0cnlBZnRlciddID0gMSB9DQogICAgaWYgKCRlKSB7IHRocm93ICRlIH0NCiAgICAkZiA9IEpvaW4tUGF0aCAkTW9ja0RpciAoJ21lc3NhZ2VzLScgKyAkYWxpYXMgKyAnLScgKyAkcGFnZSArICcuanNvbicpDQogICAgaWYgKC1ub3QgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggJGYpKSB7IHJldHVybiAneyJ2YWx1ZSI6W119JyB9DQogICAgcmV0dXJuIFtJTy5GaWxlXTo6UmVhZEFsbFRleHQoJGYsICRVdGY4KQ0KfQ0KZnVuY3Rpb24gR2V0LUVyclN0YXR1cygkZXJyKSB7DQogICAgJGV4ID0gJGVyci5FeGNlcHRpb24NCiAgICBpZiAoJGV4LkRhdGEgLWFuZCAkZXguRGF0YVsnc3RhdHVzJ10pIHsgcmV0dXJuIFtpbnRdJGV4LkRhdGFbJ3N0YXR1cyddIH0NCiAgICB0cnkgeyBpZiAoJGV4LlJlc3BvbnNlIC1hbmQgJGV4LlJlc3BvbnNlLlN0YXR1c0NvZGUpIHsgcmV0dXJuIFtpbnRdJGV4LlJlc3BvbnNlLlN0YXR1c0NvZGUgfSB9IGNhdGNoIHsgfQ0KICAgICR0ZXh0ID0gW3N0cmluZ10kZXguTWVzc2FnZSArICcgJyArIFtzdHJpbmddJGVyci5FcnJvckRldGFpbHMNCiAgICBpZiAoJHRleHQgLW1hdGNoICdUb29NYW55UmVxdWVzdHMnKSB7IHJldHVybiA0MjkgfQ0KICAgIGlmICgkdGV4dCAtbWF0Y2ggJ1xiKFs0NV1cZFxkKVxiJykgeyByZXR1cm4gW2ludF0kTWF0Y2hlc1sxXSB9DQogICAgcmV0dXJuIDANCn0NCmZ1bmN0aW9uIEdldC1FcnJDb2RlKCRlcnIpIHsNCiAgICAkdGV4dCA9IFtzdHJpbmddJGVyci5FeGNlcHRpb24uTWVzc2FnZSArICcgJyArIFtzdHJpbmddJGVyci5FcnJvckRldGFpbHMNCiAgICBpZiAoJHRleHQgLW1hdGNoICciY29kZSJccyo6XHMqIihbXiJdKykiJykgeyByZXR1cm4gJE1hdGNoZXNbMV0gfQ0KICAgIGlmICgkdGV4dCAtbWF0Y2ggJ1xiKEZvcmJpZGRlbnxVbmF1dGhvcml6ZWR8Tm90Rm91bmR8QmFkUmVxdWVzdHxUb29NYW55UmVxdWVzdHN8SW50ZXJuYWxTZXJ2ZXJFcnJvcilcYicpIHsgcmV0dXJuICRNYXRjaGVzWzFdIH0NCiAgICByZXR1cm4gJycNCn0NCmZ1bmN0aW9uIEdldC1SZXRyeUFmdGVyKCRlcnIpIHsNCiAgICAkZXggPSAkZXJyLkV4Y2VwdGlvbg0KICAgIGlmICgkZXguRGF0YSAtYW5kICRleC5EYXRhWydyZXRyeUFmdGVyJ10pIHsgcmV0dXJuIFtpbnRdJGV4LkRhdGFbJ3JldHJ5QWZ0ZXInXSB9DQogICAgdHJ5IHsgJGQgPSAkZXguUmVzcG9uc2UuSGVhZGVycy5SZXRyeUFmdGVyLkRlbHRhOyBpZiAoJGQpIHsgcmV0dXJuIFtNYXRoXTo6TWF4KDEsIFtpbnRdJGQuVG90YWxTZWNvbmRzKSB9IH0gY2F0Y2ggeyB9DQogICAgcmV0dXJuIDEwDQp9DQpmdW5jdGlvbiBJbnZva2UtR3JhcGhKc29uKFtzdHJpbmddJHVyaSkgew0KICAgIGZvciAoJHRyeSA9IDA7IDsgJHRyeSsrKSB7DQogICAgICAgIHRyeSB7DQogICAgICAgICAgICBpZiAoJE1vY2spIHsgcmV0dXJuIChHZXQtTW9ja0pzb24gJHVyaSkgfQ0KICAgICAgICAgICAgcmV0dXJuIFtzdHJpbmddKEludm9rZS1NZ0dyYXBoUmVxdWVzdCAtTWV0aG9kIEdFVCAtVXJpICR1cmkgLU91dHB1dFR5cGUgSnNvbikNCiAgICAgICAgfSBjYXRjaCB7DQogICAgICAgICAgICBpZiAoKEdldC1FcnJTdGF0dXMgJF8pIC1lcSA0MjkgLWFuZCAkdHJ5IC1sdCAkTWF4UmV0cnkpIHsNCiAgICAgICAgICAgICAgICAkd2FpdCA9IEdldC1SZXRyeUFmdGVyICRfDQogICAgICAgICAgICAgICAgV3JpdGUtTG9nICgn5re344G/5ZCI44Gj44Gm44GE44KL44Gu44GnIHswfSDnp5LlvoXjgaPjgabntprjgZHjgb7jgZnvvIh7MX0g5Zue55uu77yJJyAtZiAkd2FpdCwgKCR0cnkgKyAxKSkgJ1llbGxvdycNCiAgICAgICAgICAgICAgICBTdGFydC1TbGVlcCAtU2Vjb25kcyAkd2FpdA0KICAgICAgICAgICAgICAgIGNvbnRpbnVlDQogICAgICAgICAgICB9DQogICAgICAgICAgICB0aHJvdw0KICAgICAgICB9DQogICAgfQ0KfQ0KIyBuZXh0TGluayDjgpLmnIDlvozjgb7jgafjgZ/jganjgorjgIF2YWx1ZSDjgpLpm4bjgoHjgosNCmZ1bmN0aW9uIEdldC1BbGxWYWx1ZXMoW3N0cmluZ10kdXJpKSB7DQogICAgJGl0ZW1zID0gTmV3LU9iamVjdCBTeXN0ZW0uQ29sbGVjdGlvbnMuQXJyYXlMaXN0DQogICAgJHBhZ2VzID0gMA0KICAgICRuZXh0ID0gJHVyaQ0KICAgIHdoaWxlICgkbmV4dCkgew0KICAgICAgICAkbyA9IChJbnZva2UtR3JhcGhKc29uICRuZXh0KSB8IENvbnZlcnRGcm9tLUpzb24NCiAgICAgICAgZm9yZWFjaCAoJHYgaW4gQCgkby52YWx1ZSkpIHsgaWYgKCRudWxsIC1uZSAkdikgeyBbdm9pZF0kaXRlbXMuQWRkKCR2KSB9IH0NCiAgICAgICAgJHBhZ2VzKysNCiAgICAgICAgJG5leHQgPSBbc3RyaW5nXSRvLidAb2RhdGEubmV4dExpbmsnDQogICAgfQ0KICAgIHJldHVybiBbcHNjdXN0b21vYmplY3RdQHsgSXRlbXMgPSAkaXRlbXM7IFBhZ2VzID0gJHBhZ2VzIH0NCn0NCg0KIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tIOWPluW+l+iomOmMsu+8iGRhdGEvc3RhdGUuanNvbu+8iQ0KZnVuY3Rpb24gUmVhZC1TdGF0ZSB7DQogICAgJHN0ID0gQHt9DQogICAgaWYgKC1ub3QgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggJFN0YXRlUGF0aCkpIHsgcmV0dXJuICRzdCB9DQogICAgdHJ5IHsNCiAgICAgICAgJG8gPSBbSU8uRmlsZV06OlJlYWRBbGxUZXh0KCRTdGF0ZVBhdGgsICRVdGY4KSB8IENvbnZlcnRGcm9tLUpzb24NCiAgICAgICAgaWYgKCRvLnNjaGVtYSAtbmUgJ3RlYW1zLWZldGNoLXN0YXRlLzEnKSB7IHRocm93ICdzY2hlbWEg44GM6YGV44GE44G+44GZJyB9DQogICAgICAgIGZvcmVhY2ggKCRwIGluICRvLmNoYXRzLlBTT2JqZWN0LlByb3BlcnRpZXMpIHsgJHN0WyRwLk5hbWVdID0gQHsgbWF4TW9kaWZpZWQgPSBbc3RyaW5nXSRwLlZhbHVlLm1heE1vZGlmaWVkOyBsYXN0RmV0Y2hlZEF0ID0gW3N0cmluZ10kcC5WYWx1ZS5sYXN0RmV0Y2hlZEF0OyBsYXN0RmlsZSA9IFtzdHJpbmddJHAuVmFsdWUubGFzdEZpbGUgfSB9DQogICAgfSBjYXRjaCB7DQogICAgICAgICMg5aOK44KM44Gm44GE44Gf44KJ56m644Go44GX44Gm5omx44GE44CB5YWD44Gu44OV44Kh44Kk44Or44Gv5q6L44GZDQogICAgICAgICRiayA9ICRTdGF0ZVBhdGggKyAnLmJyb2tlbi0nICsgKEdldC1EYXRlKS5Ub1N0cmluZygneXl5eU1NZGQtSEhtbXNzJykNCiAgICAgICAgTW92ZS1JdGVtIC1MaXRlcmFsUGF0aCAkU3RhdGVQYXRoIC1EZXN0aW5hdGlvbiAkYmsgLUZvcmNlDQogICAgICAgIFdyaXRlLUxvZyAoJ+WPluW+l+iomOmMsuOBjOiqreOCgeOBquOBhOOBruOBp+epuuOBi+OCieWni+OCgeOBvuOBme+8iOWFg+OBruODleOCoeOCpOODq+OBryB7MH3vvIknIC1mIChTcGxpdC1QYXRoIC1MZWFmICRiaykpICdZZWxsb3cnDQogICAgICAgICRzdCA9IEB7fQ0KICAgIH0NCiAgICByZXR1cm4gJHN0DQp9DQpmdW5jdGlvbiBTYXZlLVN0YXRlKCRzdCkgew0KICAgICRjaGF0cyA9IFtvcmRlcmVkXUB7fQ0KICAgIGZvcmVhY2ggKCRrIGluICgkc3QuS2V5cyB8IFNvcnQtT2JqZWN0KSkgeyAkY2hhdHNbJGtdID0gW29yZGVyZWRdQHsgbWF4TW9kaWZpZWQgPSAkc3RbJGtdLm1heE1vZGlmaWVkOyBsYXN0RmV0Y2hlZEF0ID0gJHN0WyRrXS5sYXN0RmV0Y2hlZEF0OyBsYXN0RmlsZSA9ICRzdFska10ubGFzdEZpbGUgfSB9DQogICAgV3JpdGUtVGV4dEF0b21pYyAkU3RhdGVQYXRoIChDb252ZXJ0VG8tSnNvbiAtSW5wdXRPYmplY3QgKFtvcmRlcmVkXUB7IHNjaGVtYSA9ICd0ZWFtcy1mZXRjaC1zdGF0ZS8xJzsgY2hhdHMgPSAkY2hhdHMgfSkgLURlcHRoIDUpDQp9DQoNCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSDjg4Hjg6Pjg4Pjg4jjga7kuIDopqfjgajlj5blvpcNCiRNZSA9IEB7IGlkID0gJyc7IGRpc3BsYXlOYW1lID0gJycgfQ0KJEtub3duQ2hhdHMgPSBAe30gICAjIOOBk+OBrui1t+WLleS4reOBqyAvbWUvY2hhdHMg44Gr5Ye644Gf44OB44Oj44OD44OI44Gg44GR44KS5Y+W5b6X44Gn44GN44KLDQokVHlwZU1hcCA9IEB7IG9uZU9uT25lID0gJzFvbjEnOyBncm91cCA9ICdncm91cCc7IG1lZXRpbmcgPSAnbWVldGluZycgfQ0KDQpmdW5jdGlvbiBHZXQtQ2hhdE5hbWUoJGMpIHsNCiAgICBpZiAoJGMudG9waWMpIHsgcmV0dXJuIFtzdHJpbmddJGMudG9waWMgfQ0KICAgICRvdGhlcnMgPSBAKEAoJGMubWVtYmVycykgfCBXaGVyZS1PYmplY3QgeyAkXyAtYW5kIFtzdHJpbmddJF8udXNlcklkIC1uZSAkTWUuaWQgfSB8IEZvckVhY2gtT2JqZWN0IHsgW3N0cmluZ10kXy5kaXNwbGF5TmFtZSB9IHwgV2hlcmUtT2JqZWN0IHsgJF8gfSkNCiAgICBpZiAoJG90aGVycy5Db3VudCAtZXEgMCkgeyByZXR1cm4gJ++8iOWQjeWJjeOBquOBl++8iScgfQ0KICAgICRuYW1lID0gKCRvdGhlcnMgfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAzKSAtam9pbiAn44CBJw0KICAgIGlmICgkb3RoZXJzLkNvdW50IC1ndCAzKSB7ICRuYW1lICs9ICgnIOOBu+OBiyB7MH0g5Lq6JyAtZiAoJG90aGVycy5Db3VudCAtIDMpKSB9DQogICAgcmV0dXJuICRuYW1lDQp9DQpmdW5jdGlvbiBHZXQtQ2hhdHMgew0KICAgICRzdCA9IFJlYWQtU3RhdGUNCiAgICAkciA9IEdldC1BbGxWYWx1ZXMgJ3YxLjAvbWUvY2hhdHM/JGV4cGFuZD1tZW1iZXJzJiR0b3A9NTAnDQogICAgJEtub3duQ2hhdHMuQ2xlYXIoKQ0KICAgICRsaXN0ID0gZm9yZWFjaCAoJGMgaW4gJHIuSXRlbXMpIHsNCiAgICAgICAgJGlkID0gW3N0cmluZ10kYy5pZA0KICAgICAgICAkbmFtZSA9IEdldC1DaGF0TmFtZSAkYw0KICAgICAgICAkdHlwZSA9ICRUeXBlTWFwW1tzdHJpbmddJGMuY2hhdFR5cGVdOyBpZiAoLW5vdCAkdHlwZSkgeyAkdHlwZSA9ICd1bmtub3duJyB9DQogICAgICAgICRLbm93bkNoYXRzWyRpZF0gPSBAeyBuYW1lID0gJG5hbWU7IHR5cGUgPSAkdHlwZTsgY2hhdFR5cGUgPSBbc3RyaW5nXSRjLmNoYXRUeXBlIH0NCiAgICAgICAgJHMgPSAkc3RbJGlkXQ0KICAgICAgICBbb3JkZXJlZF1AeyBpZCA9ICRpZDsgbmFtZSA9ICRuYW1lOyB0eXBlID0gJHR5cGU7IHVwZGF0ZWQgPSBbc3RyaW5nXSRjLmxhc3RVcGRhdGVkRGF0ZVRpbWU7IGxhc3RGZXRjaGVkQXQgPSAkKGlmICgkcykgeyAkcy5sYXN0RmV0Y2hlZEF0IH0gZWxzZSB7ICcnIH0pOyBoYXNTdGF0ZSA9IFtib29sXSgkcyAtYW5kICRzLm1heE1vZGlmaWVkKSB9DQogICAgfQ0KICAgICRsaXN0ID0gQCgkbGlzdCB8IFNvcnQtT2JqZWN0IHsgJF8udXBkYXRlZCB9IC1EZXNjZW5kaW5nKQ0KICAgIFdyaXRlLUxvZyAoJ+ODgeODo+ODg+ODiOOBruS4gOimpyB7MH0g5Lu2JyAtZiAkbGlzdC5Db3VudCkNCiAgICByZXR1cm4gW29yZGVyZWRdQHsgb2sgPSAkdHJ1ZTsgbWUgPSBAeyBkaXNwbGF5TmFtZSA9ICRNZS5kaXNwbGF5TmFtZSB9OyBjaGF0cyA9ICRsaXN0IH0NCn0NCmZ1bmN0aW9uIEdldC1TYWZlTmFtZShbc3RyaW5nXSRzKSB7DQogICAgIyDkvb/jgYjjgovmloflrZfjgpLoqLHlj6/jg6rjgrnjg4jjgafmsbrjgoHjgovvvIjmloflrZfjg7vmlbDlrZfjg7stIOOBoOOBke+8ieOAgi4g44O75Yi25b6h5paH5a2X44O76KiY5Y+344O757W15paH5a2X77yI44K144Ot44Ky44O844OI77yJ44GvIF8g44Gr44GZ44KL44Gu44Gn44CBDQogICAgIyAzMCDmloflrZfjgafliIfjgaPjgabjgoLjgrXjg63jgrLjg7zjg4jjg5rjgqLjgpLlibLjgonjgZrjgIEvYXBpL3Jhdy8g44Gu5qSc5p+777yILi7vvInjgavjgoLmjpvjgYvjgonjgarjgYQNCiAgICAkdCA9ICgkcyAtcmVwbGFjZSAnW15ccHtMfVxwe059XC1dKycsICdfJykuVHJpbSgnXycpDQogICAgaWYgKCR0Lkxlbmd0aCAtZ3QgMzApIHsgJHQgPSAkdC5TdWJzdHJpbmcoMCwgMzApIH0NCiAgICBpZiAoLW5vdCAkdCkgeyAkdCA9ICdjaGF0JyB9DQogICAgcmV0dXJuICR0DQp9DQpmdW5jdGlvbiBHZXQtTWVzc2FnZXMoW3N0cmluZ10kY2hhdElkLCBbc3RyaW5nXSRtb2RlKSB7DQogICAgJGluZm8gPSAkS25vd25DaGF0c1skY2hhdElkXQ0KICAgICRzdCA9IFJlYWQtU3RhdGUNCiAgICAkcHJldiA9ICRzdFskY2hhdElkXQ0KICAgICRzaW5jZSA9ICRudWxsDQogICAgaWYgKCRtb2RlIC1lcSAnZGVsdGEnIC1hbmQgJHByZXYgLWFuZCAkcHJldi5tYXhNb2RpZmllZCkgeyAkc2luY2UgPSAkcHJldi5tYXhNb2RpZmllZCB9IGVsc2UgeyAkbW9kZSA9ICdmdWxsJyB9DQogICAgV3JpdGUtTG9nICgn5Y+W5b6X44KS5aeL44KB44G+44GZOiB7MH3vvIh7MX3vvIknIC1mICRpbmZvLm5hbWUsICQoaWYgKCRtb2RlIC1lcSAnZGVsdGEnKSB7ICfmlrDjgZfjgYTliIbjgaDjgZEnIH0gZWxzZSB7ICflhajku7YnIH0pKSAnQ3lhbicNCiAgICAkdXJpID0gJ3YxLjAvY2hhdHMvJyArICRjaGF0SWQgKyAnL21lc3NhZ2VzPyR0b3A9NTAnDQogICAgaWYgKCRtb2RlIC1lcSAnZGVsdGEnKSB7ICR1cmkgKz0gJyYkb3JkZXJieT1sYXN0TW9kaWZpZWREYXRlVGltZSUyMGRlc2MmJGZpbHRlcj1sYXN0TW9kaWZpZWREYXRlVGltZSUyMGd0JTIwJyArICRzaW5jZSB9DQogICAgJGZldGNoU3RhcnQgPSBbRGF0ZVRpbWVPZmZzZXRdOjpVdGNOb3cNCiAgICAkciA9IEdldC1BbGxWYWx1ZXMgJHVyaQ0KICAgICRtc2dzID0gJHIuSXRlbXMuVG9BcnJheSgpDQoNCiAgICAjIOacgOaWsOOBriBsYXN0TW9kaWZpZWREYXRlVGltZe+8iEdyYXBoIOOBruaWh+Wtl+WIl+OBruOBvuOBvuaMgeOBoeOAgeasoeOBruW3ruWIhuOBriAkZmlsdGVyIOOBq+OBneOBruOBvuOBvuS9v+OBhu+8ieOBqOacn+mWkw0KICAgICRtYXhNb2QgPSAkKGlmICgkcHJldikgeyAkcHJldi5tYXhNb2RpZmllZCB9IGVsc2UgeyAnJyB9KTsgJG1heFQgPSBbRGF0ZVRpbWVPZmZzZXRdOjpNaW5WYWx1ZQ0KICAgIGlmICgkbWF4TW9kKSB7ICRtYXhUID0gW0RhdGVUaW1lT2Zmc2V0XTo6UGFyc2UoJG1heE1vZCwgW0dsb2JhbGl6YXRpb24uQ3VsdHVyZUluZm9dOjpJbnZhcmlhbnRDdWx0dXJlKSB9DQogICAgJHByZXZUID0gJG1heFQNCiAgICAkb2xkZXN0ID0gJG51bGw7ICRuZXdlc3QgPSAkbnVsbA0KICAgIGZvcmVhY2ggKCRtIGluICRtc2dzKSB7DQogICAgICAgICRsbSA9IFtzdHJpbmddJG0ubGFzdE1vZGlmaWVkRGF0ZVRpbWUNCiAgICAgICAgaWYgKCRsbSkgeyAkdCA9IFtEYXRlVGltZU9mZnNldF06OlBhcnNlKCRsbSwgW0dsb2JhbGl6YXRpb24uQ3VsdHVyZUluZm9dOjpJbnZhcmlhbnRDdWx0dXJlKTsgaWYgKCR0IC1ndCAkbWF4VCkgeyAkbWF4VCA9ICR0OyAkbWF4TW9kID0gJGxtIH0gfQ0KICAgICAgICAkY3IgPSBbc3RyaW5nXSRtLmNyZWF0ZWREYXRlVGltZQ0KICAgICAgICBpZiAoJGNyKSB7IGlmICgtbm90ICRvbGRlc3QgLW9yICRjciAtbHQgJG9sZGVzdCkgeyAkb2xkZXN0ID0gJGNyIH07IGlmICgtbm90ICRuZXdlc3QgLW9yICRjciAtZ3QgJG5ld2VzdCkgeyAkbmV3ZXN0ID0gJGNyIH0gfQ0KICAgIH0NCiAgICAjIOODmuODvOOCuOOCkuOBn+OBqeOCi+mWk+OBq+e3qOmbhuOBleOCjOOBn+eZuuiogOOBr+OAgeS7iuWbnuOBriByYXcg44Gr5YWl44KJ44Gq44GE44GT44Go44GM44GC44KL77yI6Kqt44G/57WC44GI44Gf44Oa44O844K444Gu55m66KiA44GM57eo6ZuG44GV44KM44Gf44Gq44Gp77yJ44CCDQogICAgIyDln7rmupbjgpLjgIzlj5blvpfjgpLlp4vjgoHjgZ/mmYLliLsg4oiSIOS9meijleOAjeOCiOOCiuW+jOOCjeOBq+mAsuOCgeOBmuOAgeOBneOBruWIhuOBr+asoeOBruW3ruWIhuOBp+WPluOCiuebtOOBme+8iOmHjeOBquOCiuOBryBub3JtYWxpemUg44GMIElEIOOBpyAxIOS7tuOBq+OBvuOBqOOCgeOCi++8iQ0KICAgICRjYXAgPSAkZmV0Y2hTdGFydC5BZGRNaW51dGVzKC0kT3ZlcmxhcE1pbnV0ZXMpDQogICAgaWYgKCRtYXhUIC1ndCAkY2FwKSB7DQogICAgICAgIGlmICgkcHJldlQgLWdlICRjYXApIHsgJG1heE1vZCA9ICRwcmV2Lm1heE1vZGlmaWVkIH0NCiAgICAgICAgZWxzZSB7ICRtYXhNb2QgPSAkY2FwLlV0Y0RhdGVUaW1lLlRvU3RyaW5nKCd5eXl5LU1NLWRkVEhIOm1tOnNzLmZmZlonLCBbR2xvYmFsaXphdGlvbi5DdWx0dXJlSW5mb106OkludmFyaWFudEN1bHR1cmUpIH0NCiAgICB9DQogICAgJG5vdyA9IEdldC1VdGNOb3cNCiAgICAkcyA9IEB7IG1heE1vZGlmaWVkID0gJG1heE1vZDsgbGFzdEZldGNoZWRBdCA9ICRub3c7IGxhc3RGaWxlID0gJChpZiAoJHByZXYpIHsgJHByZXYubGFzdEZpbGUgfSBlbHNlIHsgJycgfSkgfQ0KDQogICAgaWYgKCRtc2dzLkNvdW50IC1lcSAwIC1hbmQgJG1vZGUgLWVxICdkZWx0YScpIHsNCiAgICAgICAgJHN0WyRjaGF0SWRdID0gJHM7IFNhdmUtU3RhdGUgJHN0DQogICAgICAgIFdyaXRlLUxvZyAoJ+aWsOOBl+OBhOeZuuiogOOBquOBlzogezB9JyAtZiAkaW5mby5uYW1lKQ0KICAgICAgICByZXR1cm4gW29yZGVyZWRdQHsgb2sgPSAkdHJ1ZTsgZmlsZSA9ICRudWxsOyBtb2RlID0gJG1vZGU7IGNvdW50ID0gMDsgcGFnZXMgPSAkci5QYWdlczsgb2xkZXN0ID0gJG51bGw7IG5ld2VzdCA9ICRudWxsIH0NCiAgICB9DQoNCiAgICAkc3RhbXAgPSBHZXQtRGF0ZQ0KICAgICRyYW5kID0gLWpvaW4gKCgxLi42KSB8IEZvckVhY2gtT2JqZWN0IHsgW2NoYXJdKDk3ICsgKEdldC1SYW5kb20gLU1heGltdW0gMjYpKSB9KQ0KICAgICRyYXcgPSBbb3JkZXJlZF1Aew0KICAgICAgICBzY2hlbWEgPSAndGVhbXMtcmF3LzEnDQogICAgICAgIGZpbGVJZCA9ICdyYXctJyArICRzdGFtcC5Ub1N0cmluZygneXl5eU1NZGQtSEhtbScpICsgJy0nICsgJHJhbmQNCiAgICAgICAgbWV0YSA9IFtvcmRlcmVkXUB7DQogICAgICAgICAgICBzb3VyY2UgPSAnZ3JhcGgnOyBjb252ZXJzYXRpb25LZXkgPSAkY2hhdElkOyBjb252ZXJzYXRpb25OYW1lID0gJGluZm8ubmFtZTsgY29udmVyc2F0aW9uVHlwZSA9ICRpbmZvLnR5cGU7IHZpZXcgPSAnbWFpbicNCiAgICAgICAgICAgIHVybCA9ICRudWxsOyBleHRyYWN0ZWRBdCA9IChHZXQtTG9jYWxJc28pOyBleHRyYWN0b3JWZXJzaW9uID0gJ2dyYXBoLWZldGNoLzEnDQogICAgICAgICAgICByZWFjaGVkVG9wID0gKCRtb2RlIC1lcSAnZnVsbCcpOyBzdG9wUmVhc29uID0gJChpZiAoJG1vZGUgLWVxICdmdWxsJykgeyAndG9wJyB9IGVsc2UgeyAnZGVsdGEnIH0pDQogICAgICAgICAgICBtZXNzYWdlQ291bnQgPSAkbXNncy5Db3VudDsgY29sbGFwc2VkID0gQCgpOyBtb2RlID0gJG1vZGU7IHNpbmNlID0gJHNpbmNlOyBjaGF0VHlwZSA9ICRpbmZvLmNoYXRUeXBlDQogICAgICAgIH0NCiAgICAgICAgbWVzc2FnZXMgPSAkbXNncw0KICAgIH0NCiAgICBpZiAoLW5vdCAoVGVzdC1QYXRoIC1MaXRlcmFsUGF0aCAkUmF3RGlyKSkgeyBbdm9pZF0oTmV3LUl0ZW0gLUl0ZW1UeXBlIERpcmVjdG9yeSAtUGF0aCAkUmF3RGlyKSB9DQogICAgJGJhc2UgPSAncmF3X2dyYXBoXycgKyAoR2V0LVNhZmVOYW1lICRpbmZvLm5hbWUpICsgJ18nICsgKEdldC1GbnYgJGNoYXRJZCkgKyAnXycgKyAkc3RhbXAuVG9TdHJpbmcoJ3l5eXlNTWRkLUhIbW1zcycpICsgJChpZiAoJG1vZGUgLWVxICdkZWx0YScpIHsgJ19kZWx0YScgfSBlbHNlIHsgJycgfSkNCiAgICAkbmFtZSA9ICRiYXNlICsgJy5qc29uJw0KICAgIGZvciAoJGkgPSAyOyBUZXN0LVBhdGggLUxpdGVyYWxQYXRoIChKb2luLVBhdGggJFJhd0RpciAkbmFtZSk7ICRpKyspIHsgJG5hbWUgPSAkYmFzZSArICctJyArICRpICsgJy5qc29uJyB9ICAgIyDkuIrmm7jjgY3jgZfjgarjgYQNCiAgICBXcml0ZS1UZXh0QXRvbWljIChKb2luLVBhdGggJFJhd0RpciAkbmFtZSkgKENvbnZlcnRUby1Kc29uIC1JbnB1dE9iamVjdCAkcmF3IC1EZXB0aCAyMCAtQ29tcHJlc3MpDQogICAgJHMubGFzdEZpbGUgPSAkbmFtZQ0KICAgIFdyaXRlLUxvZyAoJ+S/neWtmOOBl+OBvuOBl+OBnzogezB977yIezF9IOS7tuODu3syfSDjg5rjg7zjgrjvvIknIC1mICRuYW1lLCAkbXNncy5Db3VudCwgJHIuUGFnZXMpICdHcmVlbicNCiAgICAjIHJhdyDjga/kv53lrZjmuIjjgb/jgILlj5blvpfoqJjpjLLjgaDjgZHmm7jjgZHjgarjgYvjgaPjgZ/jgajjgY3vvIjjgbvjgYvjga7jgr3jg5Xjg4jjgYzmjrTjgpPjgafjgYTjgovjgarjganvvInjga/jgIHlpLHmlZfjgafjga/jgarjgY/jgIzoqJjpjLLjgafjgY3jgZrjgI3jgajjgZfjgabov5TjgZkNCiAgICAkc3RhdGVFcnJvciA9ICRudWxsDQogICAgdHJ5IHsgJHN0WyRjaGF0SWRdID0gJHM7IFNhdmUtU3RhdGUgJHN0IH0NCiAgICBjYXRjaCB7ICRzdGF0ZUVycm9yID0gR2V0LVNob3J0ICRfLkV4Y2VwdGlvbi5NZXNzYWdlIDIwMDsgV3JpdGUtTG9nICgn5Y+W5b6X6KiY6Yyy44KS5pu05paw44Gn44GN44G+44Gb44KT44Gn44GX44GfOiAnICsgJHN0YXRlRXJyb3IpICdZZWxsb3cnIH0NCiAgICByZXR1cm4gW29yZGVyZWRdQHsgb2sgPSAkdHJ1ZTsgZmlsZSA9ICRuYW1lOyBtb2RlID0gJG1vZGU7IGNvdW50ID0gJG1zZ3MuQ291bnQ7IHBhZ2VzID0gJHIuUGFnZXM7IG9sZGVzdCA9ICRvbGRlc3Q7IG5ld2VzdCA9ICRuZXdlc3Q7IHN0YXRlRXJyb3IgPSAkc3RhdGVFcnJvciB9DQp9DQpmdW5jdGlvbiBHZXQtUmF3TGlzdCB7DQogICAgJGZpbGVzID0gQCgpDQogICAgaWYgKFRlc3QtUGF0aCAtTGl0ZXJhbFBhdGggJFJhd0Rpcikgew0KICAgICAgICAkZmlsZXMgPSBAKEdldC1DaGlsZEl0ZW0gLUxpdGVyYWxQYXRoICRSYXdEaXIgLUZpbHRlciAncmF3XyouanNvbicgLUZpbGUgfCBTb3J0LU9iamVjdCBOYW1lIHwgRm9yRWFjaC1PYmplY3Qgew0KICAgICAgICAgICAgW29yZGVyZWRdQHsgbmFtZSA9ICRfLk5hbWU7IHNpemUgPSAkXy5MZW5ndGg7IG1vZGlmaWVkID0gJF8uTGFzdFdyaXRlVGltZVV0Yy5Ub1N0cmluZygneXl5eS1NTS1kZFRISDptbTpzc1onKSB9DQogICAgICAgIH0pDQogICAgfQ0KICAgIHJldHVybiBbb3JkZXJlZF1AeyBvayA9ICR0cnVlOyBmaWxlcyA9ICRmaWxlcyB9DQp9DQoNCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLSBIVFRQ77yIMTI3LjAuMC4xIOOBoOOBkeODu+WQiOiogOiRieOBpOOBje+8iQ0KIyDotbfli5Xjga7jgZ/jgbPjgavlkIjoqIDokYnjgpLkvZzjgorjgIHjg5bjg6njgqbjgrbjgafplovjgY8gVVJM77yILz9rPeKApu+8ieOBp+a4oeOBmeOAgueUu+mdouOBr+OBneOCjOOCkiBzZXNzaW9uU3RvcmFnZSDjgavnp7vjgZfjgaYgVVJMIOOBi+OCiea2iOOBl+OAgQ0KIyAvYXBpLyDjgavjga8gWC1LZXkg44OY44OD44OA44Gn5LuY44GR44Gm6YCB44KL44CC44G744GL44Gu44K144Kk44OI44O75ZCM44GYIFBDIOOBruOBu+OBi+OBruODl+ODreOCu+OCueOBr+WQiOiogOiRieOCkuefpeOCieOBquOBhOOBruOBp+S9v+OBiOOBquOBhA0KJGtiID0gTmV3LU9iamVjdCBieXRlW10gMzINCiRybmcgPSBbU2VjdXJpdHkuQ3J5cHRvZ3JhcGh5LlJhbmRvbU51bWJlckdlbmVyYXRvcl06OkNyZWF0ZSgpOyAkcm5nLkdldEJ5dGVzKCRrYik7ICRybmcuRGlzcG9zZSgpDQokS2V5ID0gLWpvaW4gKCRrYiB8IEZvckVhY2gtT2JqZWN0IHsgJF8uVG9TdHJpbmcoJ3gyJykgfSkNCg0KZnVuY3Rpb24gU2VuZC1SZXNwb25zZSgkc3RyZWFtLCBbaW50XSRjb2RlLCBbc3RyaW5nXSR0eXBlLCBbYnl0ZVtdXSRib2R5KSB7DQogICAgJHJlYXNvbiA9IEB7IDIwMCA9ICdPSyc7IDQwMCA9ICdCYWQgUmVxdWVzdCc7IDQwMyA9ICdGb3JiaWRkZW4nOyA0MDQgPSAnTm90IEZvdW5kJzsgNDA1ID0gJ01ldGhvZCBOb3QgQWxsb3dlZCc7IDQxMSA9ICdMZW5ndGggUmVxdWlyZWQnOyA0MTMgPSAnUGF5bG9hZCBUb28gTGFyZ2UnOyA0MTUgPSAnVW5zdXBwb3J0ZWQgTWVkaWEgVHlwZSc7IDQzMSA9ICdSZXF1ZXN0IEhlYWRlciBGaWVsZHMgVG9vIExhcmdlJzsgNTAwID0gJ0ludGVybmFsIFNlcnZlciBFcnJvcicgfVskY29kZV0NCiAgICAkaGVhZCA9ICJIVFRQLzEuMSAkY29kZSAkcmVhc29uYHJgbkNvbnRlbnQtVHlwZTogJHR5cGVgcmBuQ29udGVudC1MZW5ndGg6ICIgKyAkYm9keS5MZW5ndGggKw0KICAgICAgICAiYHJgbkNhY2hlLUNvbnRyb2w6IG5vLXN0b3JlYHJgblgtQ29udGVudC1UeXBlLU9wdGlvbnM6IG5vc25pZmZgcmBuWC1GcmFtZS1PcHRpb25zOiBERU5ZYHJgbkNvbnRlbnQtU2VjdXJpdHktUG9saWN5OiBmcmFtZS1hbmNlc3RvcnMgJ25vbmUnYHJgblJlZmVycmVyLVBvbGljeTogbm8tcmVmZXJyZXJgcmBuQ29ubmVjdGlvbjogY2xvc2VgcmBuYHJgbiINCiAgICAkaGIgPSBbVGV4dC5FbmNvZGluZ106OkFTQ0lJLkdldEJ5dGVzKCRoZWFkKQ0KICAgICRzdHJlYW0uV3JpdGUoJGhiLCAwLCAkaGIuTGVuZ3RoKQ0KICAgICRzdHJlYW0uV3JpdGUoJGJvZHksIDAsICRib2R5Lkxlbmd0aCkNCn0NCmZ1bmN0aW9uIFNlbmQtSnNvbigkc3RyZWFtLCBbaW50XSRjb2RlLCAkb2JqKSB7DQogICAgJGpzb24gPSBDb252ZXJ0VG8tSnNvbiAtSW5wdXRPYmplY3QgJG9iaiAtRGVwdGggOCAtQ29tcHJlc3MNCiAgICBTZW5kLVJlc3BvbnNlICRzdHJlYW0gJGNvZGUgJ2FwcGxpY2F0aW9uL2pzb247IGNoYXJzZXQ9dXRmLTgnICgkVXRmOC5HZXRCeXRlcygkanNvbikpDQp9DQpmdW5jdGlvbiBSZWFkLVJlcXVlc3QoJHN0cmVhbSkgew0KICAgICMg44OY44OD44OA44Gu57WC44KP44KK77yI56m66KGM77yJ44G+44Gn6Kqt44KA44CC57eg44KB5YiH44KK44Go5aSn44GN44GV44Gu5LiK6ZmQ44KS572u44GP44CC44OY44OD44OA44Go5LiA57eS44Gr6Kqt44KB44Gf5pys5paH44Gu5YWI6aCt44KC6L+U44GZDQogICAgJGJ1ZiA9IE5ldy1PYmplY3QgYnl0ZVtdICRNYXhIZWFkZXJCeXRlcw0KICAgICRsZW4gPSAwDQogICAgJHN3ID0gW0RpYWdub3N0aWNzLlN0b3B3YXRjaF06OlN0YXJ0TmV3KCkNCiAgICB3aGlsZSAoJGxlbiAtbHQgJE1heEhlYWRlckJ5dGVzKSB7DQogICAgICAgIGlmICgkc3cuRWxhcHNlZE1pbGxpc2Vjb25kcyAtZ3QgJEhlYWRlckRlYWRsaW5lTXMpIHsgcmV0dXJuICRudWxsIH0NCiAgICAgICAgdHJ5IHsgJG4gPSAkc3RyZWFtLlJlYWQoJGJ1ZiwgJGxlbiwgJE1heEhlYWRlckJ5dGVzIC0gJGxlbikgfSBjYXRjaCB7IHJldHVybiAkbnVsbCB9DQogICAgICAgIGlmICgkbiAtbGUgMCkgeyByZXR1cm4gJG51bGwgfQ0KICAgICAgICAkbGVuICs9ICRuDQogICAgICAgICR0ZXh0ID0gW1RleHQuRW5jb2RpbmddOjpBU0NJSS5HZXRTdHJpbmcoJGJ1ZiwgMCwgJGxlbikgICAjIDEg44OQ44Kk44OIID0gMSDmloflrZfjgarjga7jgafkvY3nva7jga/jg5DjgqTjg4jjgajlkIzjgZgNCiAgICAgICAgJGVuZCA9ICR0ZXh0LkluZGV4T2YoImByYG5gcmBuIikNCiAgICAgICAgaWYgKCRlbmQgLWdlIDApIHsNCiAgICAgICAgICAgICRyZXN0ID0gTmV3LU9iamVjdCBieXRlW10gKCRsZW4gLSAkZW5kIC0gNCkNCiAgICAgICAgICAgIFtBcnJheV06OkNvcHkoJGJ1ZiwgJGVuZCArIDQsICRyZXN0LCAwLCAkcmVzdC5MZW5ndGgpDQogICAgICAgICAgICByZXR1cm4gQHsgaGVhZCA9ICR0ZXh0LlN1YnN0cmluZygwLCAkZW5kKTsgcmVzdCA9ICRyZXN0IH0NCiAgICAgICAgfQ0KICAgIH0NCiAgICByZXR1cm4gJ1RPT19MQVJHRScNCn0NCmZ1bmN0aW9uIFJlYWQtQm9keSgkc3RyZWFtLCBbYnl0ZVtdXSRyZXN0LCBbaW50XSRsZW5ndGgpIHsNCiAgICAkYm9keSA9IE5ldy1PYmplY3QgYnl0ZVtdICRsZW5ndGgNCiAgICAkZ290ID0gW01hdGhdOjpNaW4oJHJlc3QuTGVuZ3RoLCAkbGVuZ3RoKQ0KICAgIFtBcnJheV06OkNvcHkoJHJlc3QsIDAsICRib2R5LCAwLCAkZ290KQ0KICAgIHdoaWxlICgkZ290IC1sdCAkbGVuZ3RoKSB7DQogICAgICAgICRuID0gJHN0cmVhbS5SZWFkKCRib2R5LCAkZ290LCAkbGVuZ3RoIC0gJGdvdCkNCiAgICAgICAgaWYgKCRuIC1sZSAwKSB7IHRocm93ICfmnKzmlofjgYzpgJTkuK3jgafliIfjgozjgb7jgZfjgZ8nIH0NCiAgICAgICAgJGdvdCArPSAkbg0KICAgIH0NCiAgICByZXR1cm4gJFV0ZjguR2V0U3RyaW5nKCRib2R5KQ0KfQ0KDQojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0g6LW35YuVDQokbGlzdGVuZXIgPSBOZXctT2JqZWN0IFN5c3RlbS5OZXQuU29ja2V0cy5UY3BMaXN0ZW5lcihbU3lzdGVtLk5ldC5JUEFkZHJlc3NdOjpMb29wYmFjaywgJFBvcnQpDQp0cnkgeyAkbGlzdGVuZXIuU3RhcnQoKSB9IGNhdGNoIHsNCiAgICBXcml0ZS1Ib3N0ICgn44Od44O844OIIHswfSDjgYzkvb/jgYjjgb7jgZvjgpPjgILjgZnjgafjgavotbfli5XjgZfjgabjgYTjgovjgYvjgIHliKXjga7jg4Tjg7zjg6vjgYzkvb/jgaPjgabjgYTjgb7jgZnjgIInIC1mICRQb3J0KSAtRm9yZWdyb3VuZENvbG9yIFJlZA0KICAgICMg5L2/44Gj44Gm44GE44KL44Gu44GM5pys54mp44Gu44GT44Gu44OE44O844Or44Go44Gv6ZmQ44KJ44Gq44GE44Gu44Gn44CB5YmN44GuIFVSTCDjgpLplovjgY/jgojjgYbjgavjga/li6fjgoHjgarjgYQNCiAgICBXcml0ZS1Ib3N0ICfjgZPjga7jg4Tjg7zjg6vjga7pu5LjgYTnqpPjgYzjgbvjgYvjgavplovjgYTjgabjgYTjgozjgbDjgIHjgZ3jga7nqpPjgpLplonjgZjjgabjgYvjgokgYmF0IOOCkumWi+OBjeebtOOBl+OBpuOBj+OBoOOBleOBhOOAgicgLUZvcmVncm91bmRDb2xvciBZZWxsb3cNCiAgICBXcml0ZS1Ib3N0ICfpu5LjgYTnqpPjgYznhKHjgYTjga7jgavjgZPjgYblh7rjgovloLTlkIjjga/jgIHjgbvjgYvjga7jg5fjg63jgrDjg6njg6DjgYzjgZPjga7jg53jg7zjg4jjgpLkvb/jgaPjgabjgYTjgb7jgZnjgILjgZ3jga7jgb7jgb4gVVJMIOOCkumWi+OBi+OBquOBhOOBp+OBj+OBoOOBleOBhOOAgicgLUZvcmVncm91bmRDb2xvciBZZWxsb3cNCiAgICBleGl0IDENCn0NCg0KaWYgKCRNb2NrKSB7DQogICAgJG8gPVtJTy5GaWxlXTo6UmVhZEFsbFRleHQoKEpvaW4tUGF0aCAkTW9ja0RpciAnbWUuanNvbicpLCAkVXRmOCkgfCBDb252ZXJ0RnJvbS1Kc29uDQogICAgJE1lLmlkID0gW3N0cmluZ10kby5pZDsgJE1lLmRpc3BsYXlOYW1lID0gW3N0cmluZ10kby5kaXNwbGF5TmFtZQ0KfSBlbHNlIHsNCiAgICB0cnkgew0KICAgICAgICBpZiAoLW5vdCAoR2V0LU1vZHVsZSAtTGlzdEF2YWlsYWJsZSAtTmFtZSBNaWNyb3NvZnQuR3JhcGguQXV0aGVudGljYXRpb24pKSB7DQogICAgICAgICAgICBXcml0ZS1Ib3N0ICdNaWNyb3NvZnQuR3JhcGguQXV0aGVudGljYXRpb24g44KS5YWl44KM44G+44GZ77yI5Yid5Zue44Gg44GR44CC566h55CG6ICF5qip6ZmQ44Gv6KaB44KK44G+44Gb44KT77yJJyAtRm9yZWdyb3VuZENvbG9yIFllbGxvdw0KICAgICAgICAgICAgaWYgKC1ub3QgKEdldC1QYWNrYWdlUHJvdmlkZXIgLUxpc3RBdmFpbGFibGUgLU5hbWUgTnVHZXQgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpKSB7DQogICAgICAgICAgICAgICAgSW5zdGFsbC1QYWNrYWdlUHJvdmlkZXIgLU5hbWUgTnVHZXQgLU1pbmltdW1WZXJzaW9uIDIuOC41LjIwMSAtU2NvcGUgQ3VycmVudFVzZXIgLUZvcmNlIHwgT3V0LU51bGwNCiAgICAgICAgICAgIH0NCiAgICAgICAgICAgIEluc3RhbGwtTW9kdWxlIC1OYW1lIE1pY3Jvc29mdC5HcmFwaC5BdXRoZW50aWNhdGlvbiAtU2NvcGUgQ3VycmVudFVzZXIgLUZvcmNlIC1BbGxvd0Nsb2JiZXIgLVJlcG9zaXRvcnkgUFNHYWxsZXJ5DQogICAgICAgIH0NCiAgICAgICAgSW1wb3J0LU1vZHVsZSBNaWNyb3NvZnQuR3JhcGguQXV0aGVudGljYXRpb24NCiAgICAgICAgV3JpdGUtSG9zdCAn44K144Kk44Oz44Kk44Oz44Gu56qT44GM6ZaL44GN44G+44GZ44CC5Ye644Gm44GT44Gq44GR44KM44Gw44K/44K544Kv44OQ44O844KE44G744GL44Gu56qT44Gu6KOP44KS56K644GL44KB44Gm44GP44Gg44GV44GE44CCJyAtRm9yZWdyb3VuZENvbG9yIFllbGxvdw0KICAgICAgICBXcml0ZS1Ib3N0ICfjgIznrqHnkIbogIXjga7mib/oqo3jgYzlv4XopoHjgI3jgajlh7rjgZ/jgonjgIHmib/oqo3jga7kvp3poLzjga/pgIHjgonjgZrjgavnqpPjgpLplonjgZjjgabjgY/jgaDjgZXjgYTjgIInIC1Gb3JlZ3JvdW5kQ29sb3IgWWVsbG93DQogICAgICAgICMgUHJvY2Vzc++8muOCteOCpOODs+OCpOODs+OBrueKtuaFi+OCkuOBk+OBrueqk+OBruS4reOBoOOBkeOBq+aMgeOBpO+8iOODh+OCo+OCueOCr+OBq+aui+OBleOBquOBhO+8iQ0KICAgICAgICBDb25uZWN0LU1nR3JhcGggLVNjb3BlcyAnQ2hhdC5SZWFkJywgJ1VzZXIuUmVhZCcgLUNvbnRleHRTY29wZSBQcm9jZXNzIC1Ob1dlbGNvbWUNCiAgICAgICAgJG8gPSAoSW52b2tlLUdyYXBoSnNvbiAndjEuMC9tZT8kc2VsZWN0PWlkLGRpc3BsYXlOYW1lJykgfCBDb252ZXJ0RnJvbS1Kc29uDQogICAgICAgICRNZS5pZCA9IFtzdHJpbmddJG8uaWQ7ICRNZS5kaXNwbGF5TmFtZSA9IFtzdHJpbmddJG8uZGlzcGxheU5hbWUNCiAgICAgICAgaWYgKC1ub3QgJE1lLmlkKSB7IHRocm93ICfoh6rliIbjga7mg4XloLHvvIgvbWXvvInjgYzlj5bjgozjgb7jgZvjgpPjgafjgZfjgZ8nIH0NCiAgICB9IGNhdGNoIHsNCiAgICAgICAgJGxpc3RlbmVyLlN0b3AoKQ0KICAgICAgICBXcml0ZS1Ib3N0ICcnDQogICAgICAgIFdyaXRlLUhvc3QgKCfjgrXjgqTjg7PjgqTjg7PjgafjgY3jgb7jgZvjgpPjgafjgZfjgZ86ICcgKyAoR2V0LVNob3J0ICRfLkV4Y2VwdGlvbi5NZXNzYWdlIDMwMCkpIC1Gb3JlZ3JvdW5kQ29sb3IgUmVkDQogICAgICAgIFdyaXRlLUhvc3QgJ+ODu+eqk+OCkumWieOBmOOBn++8j+OCreODo+ODs+OCu+ODq+OBl+OBn+WgtOWQiOOBr+OAgeOCguOBhuS4gOW6piBiYXQg44KS6ZaL44GE44Gm44GP44Gg44GV44GE44CCJyAtRm9yZWdyb3VuZENvbG9yIFllbGxvdw0KICAgICAgICBXcml0ZS1Ib3N0ICfjg7vjgIznrqHnkIbogIXjga7mib/oqo3jgYzlv4XopoHjgI3jgajlh7rjgZ/loLTlkIjjgIHjgZPjga7jgqLjgqvjgqbjg7Pjg4jjgafjga/kvb/jgYjjgb7jgZvjgpPvvIjkvp3poLzjga/pgIHjgonjgarjgYTjgafjgY/jgaDjgZXjgYTvvInjgIInIC1Gb3JlZ3JvdW5kQ29sb3IgWWVsbG93DQogICAgICAgIGV4aXQgMQ0KICAgIH0NCn0NCg0KJHVybCA9ICRPcmlnaW4gKyAnLycNCldyaXRlLUhvc3QgJycNCldyaXRlLUhvc3QgKCdUZWFtcyDjg4rjg6zjg4PjgrjljJbjg4Tjg7zjg6s6IHswfXsxfScgLWYgJHVybCwgJChpZiAoJE1vY2spIHsgJ++8iE1vY2vvvJpHcmFwaCDjgpLlkbzjgbPjgb7jgZvjgpPvvIknIH0gZWxzZSB7ICcnIH0pKSAtRm9yZWdyb3VuZENvbG9yIEN5YW4NCldyaXRlLUhvc3QgKCfnlLvpnaLjgpLplonjgZjjgabjgZfjgb7jgaPjgZ/jgonjgIHmrKHjga4gVVJMIOOCkuODluODqeOCpuOCtuOBp+mWi+OBhOOBpuOBj+OBoOOBleOBhO+8iOOBk+OBrueqk+OCkumWieOBmOOCi+OBqOatouOBvuOCiuOBvuOBme+8iTonKSAtRm9yZWdyb3VuZENvbG9yIEN5YW4NCldyaXRlLUhvc3QgKCR1cmwgKyAnP2s9JyArICRLZXkpDQppZiAoJEtleUZpbGUpIHsgW0lPLkZpbGVdOjpXcml0ZUFsbFRleHQoJEtleUZpbGUsICRLZXksICRVdGY4KSB9ICAgIyDjg4bjgrnjg4jnlKgNCmlmICgtbm90ICROb0Jyb3dzZXIpIHsgU3RhcnQtUHJvY2VzcyAoJHVybCArICc/az0nICsgJEtleSkgfQ0KDQp0cnkgew0KICAgIHdoaWxlICgkdHJ1ZSkgew0KICAgICAgICBpZiAoLW5vdCAkbGlzdGVuZXIuUGVuZGluZygpKSB7IFN0YXJ0LVNsZWVwIC1NaWxsaXNlY29uZHMgMTAwOyBjb250aW51ZSB9DQogICAgICAgICRjbGllbnQgPSAkbGlzdGVuZXIuQWNjZXB0VGNwQ2xpZW50KCkNCiAgICAgICAgdHJ5IHsNCiAgICAgICAgICAgICRjbGllbnQuUmVjZWl2ZVRpbWVvdXQgPSAxMDAwDQogICAgICAgICAgICAkY2xpZW50LlNlbmRUaW1lb3V0ID0gMTAwMDANCiAgICAgICAgICAgICRzdHJlYW0gPSAkY2xpZW50LkdldFN0cmVhbSgpDQogICAgICAgICAgICAkcmVxID0gUmVhZC1SZXF1ZXN0ICRzdHJlYW0NCiAgICAgICAgICAgIGlmICgkbnVsbCAtZXEgJHJlcSkgeyBjb250aW51ZSB9DQogICAgICAgICAgICBpZiAoJHJlcSAtZXEgJ1RPT19MQVJHRScpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDMxIEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICfjg5jjg4Pjg4DjgYzlpKfjgY3jgZnjgY7jgb7jgZknIH07IGNvbnRpbnVlIH0NCiAgICAgICAgICAgICRsaW5lcyA9ICRyZXEuaGVhZCAtc3BsaXQgImByYG4iDQogICAgICAgICAgICAkaGRyID0gQHt9DQogICAgICAgICAgICBmb3JlYWNoICgkaCBpbiAoJGxpbmVzIHwgU2VsZWN0LU9iamVjdCAtU2tpcCAxKSkgew0KICAgICAgICAgICAgICAgICRjaSA9ICRoLkluZGV4T2YoJzonKQ0KICAgICAgICAgICAgICAgIGlmICgkY2kgLWd0IDApIHsgJGhkclskaC5TdWJzdHJpbmcoMCwgJGNpKS5UcmltKCkuVG9Mb3dlckludmFyaWFudCgpXSA9ICRoLlN1YnN0cmluZygkY2kgKyAxKS5UcmltKCkgfQ0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgJHBhcnRzID0gJGxpbmVzWzBdIC1zcGxpdCAnICcNCiAgICAgICAgICAgIGlmICgkcGFydHMuQ291bnQgLWx0IDMpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDAwIEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICfopoHmsYLjga7lvaLjgYzpgZXjgYTjgb7jgZknIH07IGNvbnRpbnVlIH0NCiAgICAgICAgICAgICRtZXRob2QgPSAkcGFydHNbMF07ICR0YXJnZXQgPSAkcGFydHNbMV0NCiAgICAgICAgICAgIGlmIChbc3RyaW5nXSRoZHJbJ2hvc3QnXSAtbmUgKCcxMjcuMC4wLjE6JyArICRQb3J0KSkgeyBTZW5kLUpzb24gJHN0cmVhbSA0MDMgQHsgb2sgPSAkZmFsc2U7IGVycm9yID0gJ0hvc3Qg44GM6YGV44GE44G+44GZJyB9OyBjb250aW51ZSB9DQogICAgICAgICAgICBpZiAoJG1ldGhvZCAtbmUgJ0dFVCcgLWFuZCAkbWV0aG9kIC1uZSAnUE9TVCcpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDA1IEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICdHRVQg44GoIFBPU1Qg44Gg44GR5Y+X44GR44G+44GZJyB9OyBjb250aW51ZSB9DQogICAgICAgICAgICAkcGF0aCA9ICR0YXJnZXQNCiAgICAgICAgICAgICRxaSA9ICR0YXJnZXQuSW5kZXhPZignPycpDQogICAgICAgICAgICBpZiAoJHFpIC1nZSAwKSB7ICRwYXRoID0gJHRhcmdldC5TdWJzdHJpbmcoMCwgJHFpKSB9DQoNCiAgICAgICAgICAgICMg55S76Z2i77yILyDjgaggL2luZGV4Lmh0bWwg44GuIEdFVO+8ieS7peWkluOBr+OBmeOBueOBpuaknOafu+OBmeOCi++8iOioseWPr+ODquOCueODiO+8ieOAguODkeOCueOBr+Wkp+aWh+Wtl+Wwj+aWh+Wtl+OCkuWMuuWIpeOBl+OBpuavlOOBueOCi++8iC1jZXHvvInjgIINCiAgICAgICAgICAgICMg5qSc5p+744Gu5YWl5Y+j44Go44Or44O844OI44Gu5Yik5a6a44Gn5q+U44G55pa544GM6YGV44GG44Go44CBL0FQSS9jaGF0cyDjga7jgojjgYbjgarmm7jjgY3mlrnjgafmpJzmn7vjgaDjgZHpo5vjgbDjgZvjgabjgZfjgb7jgYYNCiAgICAgICAgICAgICRpc1BhZ2UgPSAkbWV0aG9kIC1jZXEgJ0dFVCcgLWFuZCAoJHBhdGggLWNlcSAnLycgLW9yICRwYXRoIC1jZXEgJy9pbmRleC5odG1sJykNCiAgICAgICAgICAgIGlmICgtbm90ICRpc1BhZ2UpIHsNCiAgICAgICAgICAgICAgICAjIOOBu+OBi+OBruOCteOCpOODiOOBi+OCieOBruimgeaxguOBqOOAgeWQiOiogOiRieOBrueEoeOBhOimgeaxguOBr+aWreOCi+OAglBPU1Qg44GvIE9yaWdpbiDjgYzoh6rliIbjgafjgIHmnKzmlofjgYwgSlNPTiDjga7jgoLjga7jgaDjgZENCiAgICAgICAgICAgICAgICAkc2l0ZSA9IFtzdHJpbmddJGhkclsnc2VjLWZldGNoLXNpdGUnXQ0KICAgICAgICAgICAgICAgIGlmICgkc2l0ZSAtYW5kICRzaXRlIC1uZSAnc2FtZS1vcmlnaW4nKSB7IFNlbmQtSnNvbiAkc3RyZWFtIDQwMyBAeyBvayA9ICRmYWxzZTsgZXJyb3IgPSAn44G744GL44Gu44K144Kk44OI44GL44KJ44Gu6KaB5rGC44Gv5Y+X44GR44G+44Gb44KTJyB9OyBjb250aW51ZSB9DQogICAgICAgICAgICAgICAgaWYgKFtzdHJpbmddJGhkclsneC1rZXknXSAtY25lICRLZXkpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDAzIEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICdOb0tleScgfTsgY29udGludWUgfQ0KICAgICAgICAgICAgICAgIGlmICgkbWV0aG9kIC1lcSAnUE9TVCcgLWFuZCBbc3RyaW5nXSRoZHJbJ29yaWdpbiddIC1uZSAkT3JpZ2luKSB7IFNlbmQtSnNvbiAkc3RyZWFtIDQwMyBAeyBvayA9ICRmYWxzZTsgZXJyb3IgPSAnT3JpZ2luIOOBjOmBleOBhOOBvuOBmScgfTsgY29udGludWUgfQ0KICAgICAgICAgICAgfQ0KICAgICAgICAgICAgdHJ5IHsNCiAgICAgICAgICAgICAgICBpZiAoJGlzUGFnZSkgew0KICAgICAgICAgICAgICAgICAgICBTZW5kLVJlc3BvbnNlICRzdHJlYW0gMjAwICd0ZXh0L2h0bWw7IGNoYXJzZXQ9dXRmLTgnIChbSU8uRmlsZV06OlJlYWRBbGxCeXRlcygkSHRtbCkpDQogICAgICAgICAgICAgICAgfSBlbHNlaWYgKCRtZXRob2QgLWNlcSAnR0VUJyAtYW5kICRwYXRoIC1jZXEgJy9hcGkvY2hhdHMnKSB7DQogICAgICAgICAgICAgICAgICAgIFNlbmQtSnNvbiAkc3RyZWFtIDIwMCAoR2V0LUNoYXRzKQ0KICAgICAgICAgICAgICAgIH0gZWxzZWlmICgkbWV0aG9kIC1jZXEgJ1BPU1QnIC1hbmQgJHBhdGggLWNlcSAnL2FwaS9mZXRjaCcpIHsNCiAgICAgICAgICAgICAgICAgICAgaWYgKFtzdHJpbmddJGhkclsnY29udGVudC10eXBlJ10gLW5vdG1hdGNoICdeYXBwbGljYXRpb24vanNvbicpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDE1IEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICdKU09OIOOBoOOBkeWPl+OBkeOBvuOBmScgfTsgY29udGludWUgfQ0KICAgICAgICAgICAgICAgICAgICAkY2wgPSAwDQogICAgICAgICAgICAgICAgICAgIGlmICgtbm90IFtpbnRdOjpUcnlQYXJzZShbc3RyaW5nXSRoZHJbJ2NvbnRlbnQtbGVuZ3RoJ10sIFtyZWZdJGNsKSkgeyBTZW5kLUpzb24gJHN0cmVhbSA0MTEgQHsgb2sgPSAkZmFsc2U7IGVycm9yID0gJ0NvbnRlbnQtTGVuZ3RoIOOBjOOBguOCiuOBvuOBm+OCkycgfTsgY29udGludWUgfQ0KICAgICAgICAgICAgICAgICAgICBpZiAoJGNsIC1sZSAwIC1vciAkY2wgLWd0ICRNYXhCb2R5Qnl0ZXMpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDEzIEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICfmnKzmlofjga7lpKfjgY3jgZXjgYzpgZXjgYTjgb7jgZknIH07IGNvbnRpbnVlIH0NCiAgICAgICAgICAgICAgICAgICAgJGNsaWVudC5SZWNlaXZlVGltZW91dCA9IDUwMDANCiAgICAgICAgICAgICAgICAgICAgJGIgPSAoUmVhZC1Cb2R5ICRzdHJlYW0gJHJlcS5yZXN0ICRjbCkgfCBDb252ZXJ0RnJvbS1Kc29uDQogICAgICAgICAgICAgICAgICAgICRjaGF0SWQgPSBbc3RyaW5nXSRiLmNoYXRJZDsgJG1vZGUgPSBbc3RyaW5nXSRiLm1vZGUNCiAgICAgICAgICAgICAgICAgICAgaWYgKCRtb2RlIC1uZSAnZnVsbCcgLWFuZCAkbW9kZSAtbmUgJ2RlbHRhJykgeyBTZW5kLUpzb24gJHN0cmVhbSA0MDAgQHsgb2sgPSAkZmFsc2U7IGVycm9yID0gJ21vZGUg44GvIGZ1bGwg44GLIGRlbHRhJyB9OyBjb250aW51ZSB9DQogICAgICAgICAgICAgICAgICAgIGlmICgtbm90ICRLbm93bkNoYXRzLkNvbnRhaW5zS2V5KCRjaGF0SWQpKSB7IFNlbmQtSnNvbiAkc3RyZWFtIDQwMCBAeyBvayA9ICRmYWxzZTsgZXJyb3IgPSAn5LiA6Kan44Gr54Sh44GE44OB44Oj44OD44OI44Gn44GZ44CC44CM5LiA6Kan44KS5pu05paw44CN44GX44Gm44GL44KJ6YG444KT44Gn44GP44Gg44GV44GEJyB9OyBjb250aW51ZSB9DQogICAgICAgICAgICAgICAgICAgIHRyeSB7ICRyZXMgPSBHZXQtTWVzc2FnZXMgJGNoYXRJZCAkbW9kZSB9DQogICAgICAgICAgICAgICAgICAgIGNhdGNoIHsNCiAgICAgICAgICAgICAgICAgICAgICAgICRyZXMgPSBbb3JkZXJlZF1AeyBvayA9ICRmYWxzZTsgc3RhdHVzID0gKEdldC1FcnJTdGF0dXMgJF8pOyBjb2RlID0gKEdldC1FcnJDb2RlICRfKTsgZXJyb3IgPSAoR2V0LVNob3J0ICRfLkV4Y2VwdGlvbi5NZXNzYWdlIDIwMCkgfQ0KICAgICAgICAgICAgICAgICAgICAgICAgV3JpdGUtTG9nICgn5Y+W5b6X44Gr5aSx5pWXOiB7MH3vvIh7MX0gezJ977yJJyAtZiAkS25vd25DaGF0c1skY2hhdElkXS5uYW1lLCAkcmVzLnN0YXR1cywgJHJlcy5jb2RlKSAnUmVkJw0KICAgICAgICAgICAgICAgICAgICB9DQogICAgICAgICAgICAgICAgICAgIFNlbmQtSnNvbiAkc3RyZWFtIDIwMCAkcmVzDQogICAgICAgICAgICAgICAgfSBlbHNlaWYgKCRtZXRob2QgLWNlcSAnR0VUJyAtYW5kICRwYXRoIC1jZXEgJy9hcGkvcmF3cycpIHsNCiAgICAgICAgICAgICAgICAgICAgU2VuZC1Kc29uICRzdHJlYW0gMjAwIChHZXQtUmF3TGlzdCkNCiAgICAgICAgICAgICAgICB9IGVsc2VpZiAoJG1ldGhvZCAtY2VxICdHRVQnIC1hbmQgJHBhdGguU3RhcnRzV2l0aCgnL2FwaS9yYXcvJywgW1N0cmluZ0NvbXBhcmlzb25dOjpPcmRpbmFsKSkgew0KICAgICAgICAgICAgICAgICAgICAkbmFtZSA9IFtVcmldOjpVbmVzY2FwZURhdGFTdHJpbmcoJHBhdGguU3Vic3RyaW5nKDkpKQ0KICAgICAgICAgICAgICAgICAgICAjIOWMuuWIh+OCiuaWh+Wtl+OCkuWQq+OBvuOBquOBhOWQjeWJjeOBp+OAgeato+imj+WMluOBl+OBn+ODkeOCueOBruimquOBjCBkYXRhL3JhdyDjgZ3jga7jgoLjga7jgafjgYLjgovjgajjgY3jgaDjgZHphY3jgovvvIjlkI3liY3jga7kuK3jga4gLi4g44Gv55CG55Sx44Gr44GX44Gq44GE77yJDQogICAgICAgICAgICAgICAgICAgICRmaWxlID0gJG51bGwNCiAgICAgICAgICAgICAgICAgICAgaWYgKCRuYW1lIC1tYXRjaCAnXnJhd19bXi9cXDpdK1wuanNvbiQnKSB7DQogICAgICAgICAgICAgICAgICAgICAgICB0cnkgeyAkZnVsbCA9IFtJTy5QYXRoXTo6R2V0RnVsbFBhdGgoKEpvaW4tUGF0aCAkUmF3RGlyICRuYW1lKSkgfSBjYXRjaCB7ICRmdWxsID0gJG51bGwgfQ0KICAgICAgICAgICAgICAgICAgICAgICAgaWYgKCRmdWxsIC1hbmQgW0lPLlBhdGhdOjpHZXREaXJlY3RvcnlOYW1lKCRmdWxsKSAtZXEgW0lPLlBhdGhdOjpHZXRGdWxsUGF0aCgkUmF3RGlyKSkgeyAkZmlsZSA9ICRmdWxsIH0NCiAgICAgICAgICAgICAgICAgICAgfQ0KICAgICAgICAgICAgICAgICAgICBpZiAoLW5vdCAkZmlsZSAtb3IgLW5vdCAoVGVzdC1QYXRoIC1MaXRlcmFsUGF0aCAkZmlsZSAtUGF0aFR5cGUgTGVhZikpIHsgU2VuZC1Kc29uICRzdHJlYW0gNDA0IEB7IG9rID0gJGZhbHNlOyBlcnJvciA9ICfjgYLjgorjgb7jgZvjgpMnIH07IGNvbnRpbnVlIH0NCiAgICAgICAgICAgICAgICAgICAgU2VuZC1SZXNwb25zZSAkc3RyZWFtIDIwMCAnYXBwbGljYXRpb24vanNvbjsgY2hhcnNldD11dGYtOCcgKFtJTy5GaWxlXTo6UmVhZEFsbEJ5dGVzKCRmaWxlKSkNCiAgICAgICAgICAgICAgICB9IGVsc2Ugew0KICAgICAgICAgICAgICAgICAgICBTZW5kLUpzb24gJHN0cmVhbSA0MDQgQHsgb2sgPSAkZmFsc2U7IGVycm9yID0gJ+OBguOCiuOBvuOBm+OCkycgfQ0KICAgICAgICAgICAgICAgIH0NCiAgICAgICAgICAgIH0gY2F0Y2ggew0KICAgICAgICAgICAgICAgICRtc2cgPSBHZXQtU2hvcnQgJF8uRXhjZXB0aW9uLk1lc3NhZ2UgMzAwDQogICAgICAgICAgICAgICAgV3JpdGUtTG9nICgn5aSx5pWXOiAnICsgJG1zZykgJ1JlZCcNCiAgICAgICAgICAgICAgICBTZW5kLUpzb24gJHN0cmVhbSA1MDAgQHsgb2sgPSAkZmFsc2U7IGVycm9yID0gJG1zZyB9DQogICAgICAgICAgICB9DQogICAgICAgIH0gY2F0Y2ggew0KICAgICAgICAgICAgV3JpdGUtTG9nICgn5o6l57aa44Gu5Yem55CG44Gn5aSx5pWXOiAnICsgKEdldC1TaG9ydCAkXy5FeGNlcHRpb24uTWVzc2FnZSAyMDApKSAnWWVsbG93Jw0KICAgICAgICB9IGZpbmFsbHkgew0KICAgICAgICAgICAgJGNsaWVudC5DbG9zZSgpDQogICAgICAgIH0NCiAgICB9DQp9IGZpbmFsbHkgew0KICAgICRsaXN0ZW5lci5TdG9wKCkNCiAgICBpZiAoLW5vdCAkTW9jaykgeyB0cnkgeyBEaXNjb25uZWN0LU1nR3JhcGggfCBPdXQtTnVsbCB9IGNhdGNoIHsgfSB9DQp9DQo=","Teamsナレッジを開く.bat":"QGVjaG8gb2ZmDQpyZW0gU3RhcnQgdGhlIGxvY2FsIGZldGNoIHNlcnZlciAoMTI3LjAuMC4xIG9ubHkpIGFuZCBvcGVuIHRoZSB0b29sIGluIHRoZSBicm93c2VyLiBNZXNzYWdlcyBhcmUgaW4gc2VydmVyLnBzMS4NCnJlbSBDbG9zZSB0aGlzIHdpbmRvdyB0byBzdG9wIHRoZSBzZXJ2ZXIuIEZvciBhIGRlbW8gd2l0aG91dCBzaWduLWluLCBhZGQgLU1vY2sgYWZ0ZXIgc2VydmVyLnBzMSBiZWxvdy4NCmNkIC9kICIlfmRwMCINCnBvd2Vyc2hlbGwuZXhlIC1Ob1Byb2ZpbGUgLUV4ZWN1dGlvblBvbGljeSBCeXBhc3MgLUZpbGUgIiV+ZHAwc2VydmVyLnBzMSIgJSoNCmVjaG8uDQplY2hvIFN0b3BwZWQuIFByZXNzIGFueSBrZXkgdG8gY2xvc2UgdGhpcyB3aW5kb3cuDQpwYXVzZSA+bnVsDQo="}/*SRV-END*/;
 function setupBookmarklets() {
   for (const [key, linkId, copyId] of [['extractor', 'bm-extractor', 'copy-extractor'], ['probe', 'bm-probe', 'copy-probe']]) {
     const src = BOOKMARKLETS[key];
@@ -1253,9 +1354,173 @@ function setupToolDownload() {
   a.hidden = false;
 }
 
+// 取得サーバーの一式（埋め込みから保存する。通信しない）
+function setupServerDownload() {
+  const ready = SERVER_FILES['server.ps1'] && SERVER_FILES['Teamsナレッジを開く.bat'];
+  for (const [id, name] of [['dl-server-ps1', 'server.ps1'], ['dl-server-bat', 'Teamsナレッジを開く.bat']]) {
+    const b = document.getElementById(id);
+    b.hidden = !ready;
+    b.addEventListener('click', () => downloadBytes(name, Uint8Array.from(atob(SERVER_FILES[name]), (c) => c.charCodeAt(0))));
+  }
+  if (!ready) document.getElementById('srv-note').textContent = 'このファイルには取得サーバーが入っていません（開発中の場合は node build.mjs を実行してください）。';
+  if (location.protocol === 'file:') {
+    document.getElementById('srv-tool-step').textContent = 'いま開いているこのファイル（名前を teams-knowledge-tool.html にして置きます）';
+  }
+}
+
+// ===== 取得タブ（127.0.0.1 の取得サーバーから開いたときだけ） =====
+// 合言葉は URL（?k=）で渡される。sessionStorage に移して URL から消す（同じタブなら再読み込みしても使える）
+const FETCH_KEY_NAME = 'teams-fetch-key';
+const NO_KEY_MSG = '合言葉がありません。取得サーバーの黒い窓に出ている URL（?k= 付き）から開いてください。';
+const fetchState = { chats: null, me: '', selected: new Set(), busy: false, log: [], failures: [], error: '' };
+function setupFetchKey() {
+  if (!ON_FETCH_SERVER) return;
+  const k = new URLSearchParams(location.search).get('k');
+  if (k) {
+    sessionStorage.setItem(FETCH_KEY_NAME, k);
+    history.replaceState(null, '', location.pathname);
+  }
+  state.tab = 'fetch';
+}
+// fetch() を呼ぶのはここだけ。取得サーバーから開いたときしか使わない
+async function api(path, body) {
+  if (!ON_FETCH_SERVER) throw new Error('取得サーバーから開いたときだけ使えます');
+  const key = sessionStorage.getItem(FETCH_KEY_NAME);
+  if (!key) throw Object.assign(new Error(NO_KEY_MSG), { noKey: true });
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'omit',
+    headers: body ? { 'X-Key': key, 'Content-Type': 'application/json' } : { 'X-Key': key },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (res.status === 403) throw Object.assign(new Error(text.includes('NoKey') ? NO_KEY_MSG : `断られました（403）`), { noKey: text.includes('NoKey') });
+  return { status: res.status, text };
+}
+const apiJson = async (path, body) => JSON.parse((await api(path, body)).text);
+
+async function loadChats() {
+  try {
+    const j = await apiJson('/api/chats');
+    if (!j.ok) throw new Error(j.error || '一覧を取れませんでした');
+    fetchState.chats = j.chats;
+    fetchState.me = j.me?.displayName || '';
+    const ids = new Set(j.chats.map((c) => c.id));
+    for (const id of [...fetchState.selected]) if (!ids.has(id)) fetchState.selected.delete(id);
+    fetchState.error = '';
+  } catch (e) {
+    fetchState.error = e.message;
+  }
+  renderFetch();
+}
+// 選んだチャットを 1 件ずつ取得する。保存された raw は、そのまま読み込む
+async function runFetch(mode) {
+  const targets = (fetchState.chats || []).filter((c) => fetchState.selected.has(c.id));
+  if (!targets.length || fetchState.busy) return;
+  fetchState.busy = true; fetchState.log = []; fetchState.failures = []; fetchState.error = '';
+  loadMsgs.length = 0;
+  let broken = '';
+  for (const [i, c] of targets.entries()) {
+    fetchState.log.push({ state: 'run', text: `${i + 1} / ${targets.length}　${c.name}：取得中…` });
+    renderFetch();
+    const line = fetchState.log[fetchState.log.length - 1];
+    try {
+      const r = await apiJson('/api/fetch', { chatId: c.id, mode });
+      if (!r.ok) {
+        fetchState.failures.push({ name: c.name, detail: [r.status, r.code].filter(Boolean).join(' ') || r.error || '不明' });
+        Object.assign(line, { state: 'ng', text: `${i + 1} / ${targets.length}　${c.name}：失敗（${[r.status, r.code].filter(Boolean).join(' ') || r.error}）` });
+        continue;
+      }
+      if (!r.file) { Object.assign(line, { state: 'ok', text: `${i + 1} / ${targets.length}　${c.name}：新しい発言なし` }); continue; }
+      const note = r.stateError ? '（取得記録は更新できませんでした。次の「新しい分だけ」は同じ範囲を取り直します）' : '';
+      if (!(await loadSavedRaw(r.file))) {
+        fetchState.failures.push({ name: c.name, detail: `保存はしたが読み込めない（${r.file}）` });
+        Object.assign(line, { state: 'ng', text: `${i + 1} / ${targets.length}　${c.name}：${r.count} 件を保存したが、画面に読み込めませんでした${note}` });
+        continue;
+      }
+      Object.assign(line, { state: 'ok', text: `${i + 1} / ${targets.length}　${c.name}：${r.count} 件${r.mode === 'delta' ? '（新しい分）' : ''}${note}` });
+    } catch (e) {
+      // 通信が切れた（長い取得など）。サーバーの側では保存まで終えている場合がある
+      Object.assign(line, { state: 'ng', text: `${i + 1} / ${targets.length}　${c.name}：通信が切れました` });
+      broken = e.noKey ? e.message : `通信が切れました（${e.message}）。サーバーの側で保存されている場合があります。「保存済みをすべて読み込む」で確かめてください。サーバーの黒い窓を閉じていたら、bat から開き直してください。`;
+      break;
+    }
+  }
+  fetchState.busy = false;
+  await loadChats();   // 前回の取得日時を出し直す
+  if (broken) fetchState.error = broken;   // 一覧の読み直しの結果で上書きしない
+  recompute();
+}
+// 保存済みの raw を 1 つ読み込む。読めた（取り込んだ）ら true。読み込み済み・壊れている・配られないときは false（理由は取り込みタブ）
+async function loadSavedRaw(name) {
+  let res;
+  try { res = await api('/api/raw/' + encodeURIComponent(name)); }
+  catch (e) { if (e.noKey || e instanceof TypeError) throw e; loadMsgs.push(['err', `${name}: 読めない（${e.message}）`]); return false; }
+  if (res.status !== 200) { loadMsgs.push(['err', `${name}: サーバーから読めない（${res.status}）`]); return false; }
+  return addRaw(name, res.text);
+}
+async function loadSaved() {
+  if (fetchState.busy) return;
+  fetchState.busy = true; fetchState.error = ''; fetchState.log = []; fetchState.failures = [];
+  loadMsgs.length = 0;
+  renderFetch();
+  try {
+    const j = await apiJson('/api/raws');
+    let ok = 0;
+    for (const f of j.files) if (await loadSavedRaw(f.name)) ok++;
+    const bad = loadMsgs.filter((m) => m[0] === 'err').length;   // 読み込み済み（warn）は失敗に数えない
+    const dup = j.files.length - ok - bad;
+    fetchState.log.push({ state: bad ? 'ng' : 'ok', text: `保存済みの raw ${j.files.length} 個のうち ${ok} 個を読み込みました` +
+      (dup ? `。${dup} 個は読み込み済み` : '') + (bad ? `。${bad} 個は読めませんでした（理由は「取り込み」タブ）` : '') });
+  } catch (e) {
+    fetchState.error = e.message;
+  }
+  fetchState.busy = false;
+  recompute();
+}
+
+function renderFetch() {
+  const box = document.getElementById('fetch-box');
+  if (!ON_FETCH_SERVER) { box.replaceChildren(); return; }
+  const fs = fetchState;
+  const chats = fs.chats || [];
+  const none = !fs.selected.size;
+  const btn = (label, onclick, opts = {}) => h('button', { class: `btn${opts.primary ? ' primary' : ''}`, disabled: fs.busy || !!opts.disabled, onclick }, label);
+  const LOG_COLOR = { run: 'var(--muted)', ok: 'var(--ink)', ng: 'var(--gap)' };
+  box.replaceChildren(...[
+    fs.error ? h('div', { class: 'banner notice' }, fs.error) : null,
+    fs.failures.length ? h('div', { class: 'banner gap' }, `取得できなかったチャット（取得記録は更新していません）：`,
+      h('ul', null, ...fs.failures.map((f) => h('li', null, `${f.name}（${f.detail}）`)))) : null,
+    h('div', { class: 'row' },
+      btn('全件取得', () => runFetch('full'), { primary: true, disabled: none }),
+      btn('新しい分だけ取得', () => runFetch('delta'), { disabled: none }),
+      btn('保存済みをすべて読み込む', () => loadSaved()),
+      btn('一覧を更新', () => loadChats()),
+      fs.me ? h('span', { class: 'small muted' }, `サインイン中：${fs.me}`) : null),
+    fs.log.length ? h('div', { class: 'small', 'aria-live': 'polite' }, ...fs.log.map((l) => h('div', { style: `color:${LOG_COLOR[l.state]}` }, l.text))) : null,
+    !fs.chats ? h('p', { class: 'muted' }, fs.error ? '' : '一覧を読み込んでいます…') : h('div', null,
+      h('div', { class: 'row small' },
+        `チャット ${chats.length} 件・選択 ${fs.selected.size} 件`,
+        h('button', { class: 'btn', disabled: fs.busy, onclick: () => { for (const c of chats) fs.selected.add(c.id); renderFetch(); } }, 'すべて選ぶ'),
+        h('button', { class: 'btn', disabled: fs.busy, onclick: () => { fs.selected.clear(); renderFetch(); } }, '選択を外す'),
+        h('span', { class: 'muted' }, '「新しい分だけ」は、前回の取得が無いチャットでは全件を取ります。')),
+      h('table', null,
+        h('tr', null, ...['', '名前', '種別', '最後の更新', '前回の取得'].map((t) => h('th', null, t))),
+        ...chats.map((c) => h('tr', null,
+          h('td', null, h('input', { type: 'checkbox', 'aria-label': c.name, checked: fs.selected.has(c.id), disabled: fs.busy,
+            onchange: (e) => { if (e.target.checked) fs.selected.add(c.id); else fs.selected.delete(c.id); renderFetch(); } })),
+          h('td', null, c.name),
+          h('td', null, TYPES[c.type] || c.type),
+          h('td', { class: 'small' }, c.updated ? fmtAt(c.updated) : '—'),
+          h('td', { class: 'small' }, c.lastFetchedAt ? fmtAt(c.lastFetchedAt) : 'まだ'))))),
+  ].filter(Boolean));   // replaceChildren は null を「null」の文字にしてしまうので除く
+}
+
 setupBookmarklets();
 setupToolDownload();
+setupServerDownload();
+setupFetchKey();
 recompute();
+if (ON_FETCH_SERVER) loadChats();
 </script>
 </body>
 </html>

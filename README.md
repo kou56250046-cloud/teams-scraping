@@ -1,7 +1,7 @@
 # Teams 会話ナレッジ化ツール
 
-Teams Web の会話を抽出し、PM/PL の指示・スケジュール管理の行動を整理して、Claude に渡すためのローカル HTML ツール。
-データは外部へ送信しない。`index.html` をダブルクリックで開いて使う。
+Teams の会話を取り出し、PM/PL の指示・スケジュール管理の行動を整理して、Claude に渡すためのローカル HTML ツール。
+チャットは Microsoft Graph から読み取りだけで取得する。会話データを Microsoft 以外へ送信しない。
 
 > 会話データを抽出・保存してよいかは、自社と顧客の規程で確認してから使うこと。
 
@@ -19,14 +19,44 @@ Teams Web の会話を抽出し、PM/PL の指示・スケジュール管理の�
 
 ## 使い方
 
+### Graph でチャットを取得する（おすすめ）
+1対1・グループ・会議のチャットは、画面のボタンだけで取得できる（チャネルは下の「Teams Web から抽出する」を使う）。
+
+1. `fetcher\Teamsナレッジを開く.bat` をダブルクリックする
+2. Microsoft のサインインの窓が開くので、ふだんのアカウントでサインインする（権限は Chat.Read・User.Read の読み取りだけ）
+   - 窓が出なければ、タスクバーやほかの窓の裏を確かめる
+   - 「管理者の承認が必要」と出たら、承認の依頼は送らずに窓を閉じる（このアカウントでは使えない）
+   - 初回は Microsoft.Graph.Authentication モジュールを自動で入れる（管理者権限は要らない）
+3. ブラウザでツールが開き、「取得」タブにチャットの一覧が出る。チェックを付けて押す
+   - **全件取得**：最初から最後まで取る
+   - **新しい分だけ取得**：前回の取得より後に変わった分（新しい発言・編集・削除）だけを取る。前回の取得が無いチャットは全件を取る
+4. 取得したものは `data/raw/` に保存され、そのまま画面に読み込まれる。あとは下の「整理して渡す」と同じ
+5. ブラウザを閉じて開き直したときは、黒い窓に出ている URL を開き、「保存済みをすべて読み込む」を押す
+6. 終わったら黒い窓を閉じる（サーバーが止まる）
+
+`data/` は実データなのでリポジトリには入らない（`.gitignore` 済み）。差分だけを読み込んだ会話は「最古まで: × 差分のみ」と出て ⚠ になる。全件の raw と一緒に読み込むと消える。
+
 ### URL から使う場合
 公開 URL（GitHub Pages）で開くと、右上に **ツールをダウンロード** が出る。押すと `teams-knowledge-tool.html` が保存されるので、以降はそのファイルをダブルクリックで開いて使う（オフラインで動く）。
 
-### 初回だけ
+#### リポジトリが無くても Graph で取得する
+「取り込み」タブの **Graph で取得する準備** から、取得サーバーの 2 ファイルを保存できる（ツール本体に埋め込んであり、通信しない）。
+
+1. 新しい空のフォルダを作る（ダウンロードフォルダにそのまま置かない）
+2. `teams-knowledge-tool.html`・`server.ps1`・`Teamsナレッジを開く.bat` の 3 つをそのフォルダへ移す
+   - ブラウザが「危険なファイル」などの警告を出したら、ファイル名を確かめて「保存（保持）」を選ぶ
+   - 名前に ` (1)` などが付いたら元の名前に直し、古いファイルは消す
+3. bat をダブルクリックする（初回に Windows の警告が出たら、内容を確かめて実行する）。あとは上の「Graph でチャットを取得する」と同じ。取得したものはそのフォルダの `data\` に保存される
+
+server.ps1 は、同じフォルダの `teams-knowledge-tool.html` か、リポジトリの配置（`fetcher\` の 1 つ上の `index.html`）を配る。同じフォルダの `index.html` は配らない。
+
+### Teams Web から抽出する（チャネル・Graph が使えないとき）
+
+#### 初回だけ
 1. `index.html`（またはダウンロードした `teams-knowledge-tool.html`）を Chrome で開く
 2. 「取り込み」タブの **Teams抽出** リンクをブックマークバーへドラッグする
 
-### 会話ごとに
+#### 会話ごとに
 1. Teams Web（Chrome）で会話を開く
 2. ブックマークの **Teams抽出** をクリックする。上へ自動でスクロールし、折りたたまれた返信も展開して集める。終わると `raw_*.json` が保存される
    - 途中で止めるときは、右上のパネルの「停止」を押す（そこまでの分が保存され、「不完全」として記録される）
@@ -47,10 +77,15 @@ report.md の冒頭に「⚠ 不完全なデータを含む」と出た場合、
 ## 開発
 
 ```bash
-node build.mjs                 # extractor/ のスクリプトを index.html に埋め込む
+node build.mjs                 # extractor/ のスクリプトと fetcher/ の取得サーバーを index.html に埋め込む（server.ps1・bat を直したら必ず）
+node build.mjs --check         # 埋め込みが最新か確かめる（server_mock.ps1 の中でも走る）
 node samples/gen-samples.mjs   # ダミーのサンプルを作り直す
+node fetcher/mock/gen-mock.mjs # 取得サーバーの -Mock のダミーを作り直す
+powershell -ExecutionPolicy Bypass -File fetcher/tests/server_mock.ps1   # 取得サーバーのテスト（サインインしない）
+powershell -ExecutionPolicy Bypass -File fetcher/server.ps1 -Mock        # サインインせずに画面を試す
 ```
 
 - `extractor/dom-probe.js`：Teams の DOM の構造だけを、文字を伏せて出す調査用スニペット
 - `samples/`：ダミーのデータだけ。実データは置かない（`.gitignore` 済み）
-- 仕様：`.claude/specs/teams-extract-knowledge/`
+- `fetcher/verify.ps1`（`検証を実行.bat`）：このアカウントで Graph が読めるかを、件数だけ出して確かめる
+- 仕様：`.claude/specs/teams-extract-knowledge/`（全体）、`.claude/specs/graph-fetch/`（Graph での取得）

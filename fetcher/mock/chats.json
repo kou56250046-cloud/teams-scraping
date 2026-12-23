@@ -1,0 +1,165 @@
+{
+ "value": [
+  {
+   "id": "19:mock-oneonone@unq.gbl.spaces",
+   "topic": null,
+   "createdDateTime": "2026-11-02T00:00:00.000Z",
+   "lastUpdatedDateTime": "2026-11-09T12:00:00.000Z",
+   "chatType": "oneOnOne",
+   "webUrl": null,
+   "tenantId": "00000000-0000-0000-0000-0000000000aa",
+   "members": [
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-me",
+     "roles": [],
+     "displayName": "自分 モック",
+     "userId": "u-me",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m01",
+     "roles": [],
+     "displayName": "青木 PM",
+     "userId": "u-m01",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   ]
+  },
+  {
+   "id": "19:mock-group5@thread.v2",
+   "topic": null,
+   "createdDateTime": "2026-11-02T00:00:00.000Z",
+   "lastUpdatedDateTime": "2026-11-05T11:20:00.000Z",
+   "chatType": "group",
+   "webUrl": null,
+   "tenantId": "00000000-0000-0000-0000-0000000000aa",
+   "members": [
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-me",
+     "roles": [],
+     "displayName": "自分 モック",
+     "userId": "u-me",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m01",
+     "roles": [],
+     "displayName": "青木 PM",
+     "userId": "u-m01",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m02",
+     "roles": [],
+     "displayName": "井上 開発",
+     "userId": "u-m02",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m03",
+     "roles": [],
+     "displayName": "上田 テスト",
+     "userId": "u-m03",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m04",
+     "roles": [],
+     "displayName": "江口 設計",
+     "userId": "u-m04",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   ]
+  },
+  {
+   "id": "19:mock-meeting@thread.v2",
+   "topic": "週次進捗会議（モック）",
+   "createdDateTime": "2026-11-02T00:00:00.000Z",
+   "lastUpdatedDateTime": "2026-11-06T04:00:00.000Z",
+   "chatType": "meeting",
+   "webUrl": null,
+   "tenantId": "00000000-0000-0000-0000-0000000000aa",
+   "members": [
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-me",
+     "roles": [],
+     "displayName": "自分 モック",
+     "userId": "u-me",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m01",
+     "roles": [],
+     "displayName": "青木 PM",
+     "userId": "u-m01",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m02",
+     "roles": [],
+     "displayName": "井上 開発",
+     "userId": "u-m02",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   ]
+  },
+  {
+   "id": "19:mock-fail@thread.v2",
+   "topic": "いつも失敗するグループ",
+   "createdDateTime": "2026-11-02T00:00:00.000Z",
+   "lastUpdatedDateTime": "2026-11-02T01:40:00.000Z",
+   "chatType": "group",
+   "webUrl": null,
+   "tenantId": "00000000-0000-0000-0000-0000000000aa",
+   "members": [
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-me",
+     "roles": [],
+     "displayName": "自分 モック",
+     "userId": "u-me",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m01",
+     "roles": [],
+     "displayName": "青木 PM",
+     "userId": "u-m01",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    },
+    {
+     "@odata.type": "#microsoft.graph.aadUserConversationMember",
+     "id": "m-u-m05",
+     "roles": [],
+     "displayName": "大野 運用",
+     "userId": "u-m05",
+     "email": null,
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   ]
+  }
+ ]
+}

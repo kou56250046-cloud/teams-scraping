@@ -1,0 +1,1855 @@
+{
+ "value": [
+  {
+   "id": "1794220200000",
+   "replyToId": null,
+   "etag": "1794220200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T10:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T10:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 120。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794214800000",
+   "replyToId": null,
+   "etag": "1794214800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T09:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T09:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 119。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794209400000",
+   "replyToId": null,
+   "etag": "1794209400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T07:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T07:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 118。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794204000000",
+   "replyToId": null,
+   "etag": "1794204000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T06:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T06:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 117。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794198600000",
+   "replyToId": null,
+   "etag": "1794198600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T04:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T04:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 116。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794193200000",
+   "replyToId": null,
+   "etag": "1794193200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T03:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T03:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 115。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794187800000",
+   "replyToId": null,
+   "etag": "1794187800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T01:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T01:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 114。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794182400000",
+   "replyToId": null,
+   "etag": "1794182400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-09T00:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-09T00:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 113。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794177000000",
+   "replyToId": null,
+   "etag": "1794177000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T22:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T22:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 112。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794171600000",
+   "replyToId": null,
+   "etag": "1794171600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T21:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T21:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 111。進捗いかがでしょう？</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794166200000",
+   "replyToId": null,
+   "etag": "1794166200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T19:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T19:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 110。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794160800000",
+   "replyToId": null,
+   "etag": "1794160800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T18:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T18:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 109。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794155400000",
+   "replyToId": null,
+   "etag": "1794155400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T16:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T16:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 108。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794150000000",
+   "replyToId": null,
+   "etag": "1794150000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T15:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T15:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 107。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794144600000",
+   "replyToId": null,
+   "etag": "1794144600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T13:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T13:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 106。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794139200000",
+   "replyToId": null,
+   "etag": "1794139200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T12:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T12:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 105。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794133800000",
+   "replyToId": null,
+   "etag": "1794133800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T10:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T10:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 104。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794128400000",
+   "replyToId": null,
+   "etag": "1794128400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T09:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T09:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 103。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794123000000",
+   "replyToId": null,
+   "etag": "1794123000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T07:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T07:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 102。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794117600000",
+   "replyToId": null,
+   "etag": "1794117600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T06:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T06:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 101。進捗いかがでしょう？</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794112200000",
+   "replyToId": null,
+   "etag": "1794112200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T04:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T04:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 100。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794106800000",
+   "replyToId": null,
+   "etag": "1794106800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T03:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T03:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 99。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794101400000",
+   "replyToId": null,
+   "etag": "1794101400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T01:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T01:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 98。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794096000000",
+   "replyToId": null,
+   "etag": "1794096000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-08T00:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-08T00:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 97。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794090600000",
+   "replyToId": null,
+   "etag": "1794090600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T22:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T22:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 96。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794085200000",
+   "replyToId": null,
+   "etag": "1794085200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T21:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T21:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 95。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794079800000",
+   "replyToId": null,
+   "etag": "1794079800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T19:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T19:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 94。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794074400000",
+   "replyToId": null,
+   "etag": "1794074400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T18:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T18:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 93。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794069000000",
+   "replyToId": null,
+   "etag": "1794069000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T16:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T16:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 92。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794063600000",
+   "replyToId": null,
+   "etag": "1794063600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T15:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T15:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 91。進捗いかがでしょう？</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794058200000",
+   "replyToId": null,
+   "etag": "1794058200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T13:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T13:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 90。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794052800000",
+   "replyToId": null,
+   "etag": "1794052800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T12:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T12:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 89。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794047400000",
+   "replyToId": null,
+   "etag": "1794047400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T10:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T10:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 88。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794042000000",
+   "replyToId": null,
+   "etag": "1794042000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T09:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T09:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 87。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794036600000",
+   "replyToId": null,
+   "etag": "1794036600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T07:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T07:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 86。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794031200000",
+   "replyToId": null,
+   "etag": "1794031200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T06:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T06:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 85。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794025800000",
+   "replyToId": null,
+   "etag": "1794025800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T04:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T04:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 84。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794020400000",
+   "replyToId": null,
+   "etag": "1794020400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T03:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T03:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 83。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794015000000",
+   "replyToId": null,
+   "etag": "1794015000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T01:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T01:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 82。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794009600000",
+   "replyToId": null,
+   "etag": "1794009600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-07T00:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-07T00:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 81。進捗いかがでしょう？</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1794004200000",
+   "replyToId": null,
+   "etag": "1794004200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T22:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T22:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 80。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793998800000",
+   "replyToId": null,
+   "etag": "1793998800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T21:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T21:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 79。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793993400000",
+   "replyToId": null,
+   "etag": "1793993400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T19:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T19:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 78。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793988000000",
+   "replyToId": null,
+   "etag": "1793988000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T18:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T18:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 77。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793982600000",
+   "replyToId": null,
+   "etag": "1793982600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T16:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T16:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 76。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793977200000",
+   "replyToId": null,
+   "etag": "1793977200000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T15:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T15:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 75。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793971800000",
+   "replyToId": null,
+   "etag": "1793971800000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T13:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T13:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 74。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793966400000",
+   "replyToId": null,
+   "etag": "1793966400000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T12:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T12:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 73。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793961000000",
+   "replyToId": null,
+   "etag": "1793961000000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T10:30:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T10:30:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-me",
+     "displayName": "自分 モック",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 72。了解です</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  },
+  {
+   "id": "1793955600000",
+   "replyToId": null,
+   "etag": "1793955600000",
+   "messageType": "message",
+   "createdDateTime": "2026-11-06T09:00:00.000Z",
+   "lastModifiedDateTime": "2026-11-06T09:00:00.000Z",
+   "lastEditedDateTime": null,
+   "deletedDateTime": null,
+   "subject": null,
+   "summary": null,
+   "chatId": "19:mock-oneonone@unq.gbl.spaces",
+   "importance": "normal",
+   "locale": "ja-jp",
+   "webUrl": null,
+   "channelIdentity": null,
+   "policyViolation": null,
+   "eventDetail": null,
+   "from": {
+    "application": null,
+    "device": null,
+    "user": {
+     "@odata.type": "#microsoft.graph.teamworkUserIdentity",
+     "id": "u-m01",
+     "displayName": "青木 PM",
+     "userIdentityType": "aadUser",
+     "tenantId": "00000000-0000-0000-0000-0000000000aa"
+    }
+   },
+   "body": {
+    "contentType": "html",
+    "content": "<p>1対1のダミー発言 71。進捗いかがでしょう？</p>"
+   },
+   "attachments": [],
+   "mentions": [],
+   "reactions": []
+  }
+ ],
+ "@odata.nextLink": "mock:oneonone:p2"
+}
